@@ -19,6 +19,7 @@ The tests ran against the production build on Windows 10, in Chromium, at 1440 Ã
 | Check | Result |
 |---|---|
 | Migration on an empty database | 14 tables created in the `shop` schema. Running it again changes nothing. |
+| `create-tables.sql`, for creating the tables by hand | Same structure as the migration: columns, defaults, keys, indexes and checks. Setup then continues without creating tables. A failure partway leaves nothing behind, and a second run is refused. |
 | Import of the earlier version's data | 12 tables, 620 rows. All 5,971 values match the original. |
 | Import into a shop that has data | Refused, nothing changed |
 | Backup, then restore into another database | All 5,971 values match |

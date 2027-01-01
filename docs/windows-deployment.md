@@ -36,6 +36,8 @@ Skip this if you were given a database and login. Otherwise run [`create-databas
 
 The login must be able to create tables. The shop puts all of its tables in a schema named `shop`, so other tables in the same database are not touched.
 
+**Creating the tables by hand (optional):** the installer creates the tables. To create them yourself, open [`create-tables.sql`](../deploy/windows/create-tables.sql) in SQL Server Management Studio, select the shop's database, and run the whole file once. Use the shop's own login if you can. If you use an administrator login, the shop's login also needs the `db_datareader` and `db_datawriter` roles. The installer then finds the tables and doesn't create them again.
+
 ## 3. Set the configuration
 
 ```powershell
