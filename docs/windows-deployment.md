@@ -16,7 +16,7 @@ Browser ── 443 ── IIS ── 127.0.0.1:3000 ── Node.js site ── 1
 | IIS [URL Rewrite](https://www.iis.net/downloads/microsoft/url-rewrite) and [Application Request Routing](https://www.iis.net/downloads/microsoft/application-request-routing) | `setup-iis.ps1` needs both |
 | A domain name | Its DNS record must point to the server |
 
-These steps need administrator rights on the server. Shared hosting plans usually don't give them. There, ask the host whether the plan can run a Node.js site, and use its control panel for the domain, HTTPS and startup.
+These steps need administrator rights on the server. If you only have the Plesk control panel, use the [Plesk guide](plesk-deployment.md).
 
 Run the commands below in **Windows PowerShell as administrator**, from the application folder, for example `C:\Sites\mobile-shop`.
 

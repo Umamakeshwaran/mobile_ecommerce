@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const publicMedia = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) : null;
 
 const nextConfig: NextConfig = {
+  // "npm run package:plesk" builds a self-contained copy next to the normal build.
+  ...(process.env.PLESK_PACKAGE ? { output: "standalone" as const, distDir: ".next-plesk" } : {}),
   serverExternalPackages: ["mssql", "sharp"],
   poweredByHeader: false,
   images: {

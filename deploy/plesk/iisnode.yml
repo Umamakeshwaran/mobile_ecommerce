@@ -1,0 +1,7 @@
+# Settings for the IIS module that runs the shop in Plesk for Windows.
+node_env: production
+# Passes on each visitor's own address. Without it, all visitors share one sign-in and order limit.
+enableXFF: true
+# Keeps error details and debugging away from visitors.
+devErrorsEnabled: false
+debuggingEnabled: false

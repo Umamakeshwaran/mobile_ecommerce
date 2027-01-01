@@ -6,6 +6,9 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 if (!process.env.TEST_DATABASE_URL) throw new Error("Set TEST_DATABASE_URL to an empty SQL Server database whose name ends in _test.");
 
 const PORT = 3100;
+// TEST_PLESK_PACKAGE=<folder with the unpacked package> tests that package instead of the normal build.
+const plesk = process.env.TEST_PLESK_PACKAGE;
+const start = plesk ? `node tests/plesk-server.mjs "${plesk}" ${PORT}` : `npx next start -p ${PORT}`;
 const baseURL = `http://localhost:${PORT}`;
 // A hardware GPU speeds up the 3D tests; CI falls back to software rendering.
 const gl = { channel: "chromium", launchOptions: { args: process.env.CI ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : ["--ignore-gpu-blocklist"] } };
@@ -28,7 +31,7 @@ export default defineConfig({
     { name: "branding", testMatch: /branding\.spec\.ts/, dependencies: ["desktop", "mobile"], use: { ...devices["Desktop Chrome"], ...gl, viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: `npx tsx tests/prepare.ts && npx next start -p ${PORT}`,
+    command: `npx tsx tests/prepare.ts && ${start}`,
     url: `${baseURL}/api/cart`,
     timeout: 120_000,
     reuseExistingServer: false,

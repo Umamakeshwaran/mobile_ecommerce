@@ -33,10 +33,24 @@ The tests ran against the production build on Windows 10, in Chromium, at 1440 Ã
 | Requests with the headers IIS sends | HTTPS sign-in sets a secure cookie, and other sites are blocked |
 | Database connection cut while the shop runs, and while it starts | Visitors see a "We'll be right back" page. The shop recovers without a restart. |
 
+## Plesk package checks
+
+`npm run package:plesk` builds a ZIP for [Plesk on Windows](plesk-deployment.md). It was unpacked outside the project and started through a named pipe, the way IIS starts Node.js sites.
+
+| Check | Result |
+|---|---|
+| Playwright against the unpacked package | 142 passed, 0 failed (2.7 minutes) |
+| Started with only its own `.env.local` | Pages, styles, resized pictures and database work |
+| `.env.local`, `app.js`, `package.json` and uploads folder requested by address | 404 |
+| Passwords and server details in the package | None found |
+
+These tests found one fault: the pipe name ended up in page addresses, so the admin menu didn't show the current page. `app.js` now keeps them apart.
+
 ## Not tested
 
-- **The production database.** Nobody has signed in to it from this project. Its public greeting reports version 17, the same major version as the one tested.
+- **Orders and sign-in on the production database.** Its tables, permissions, default settings and page views were checked. Everything else was tested on a separate database.
 - **Windows Server and IIS.** This computer runs Windows 10 without IIS. `setup-iis.ps1`, `register-startup.ps1`, `update.ps1` and the daily backup task passed a syntax check only. `web.config` was checked as valid XML, not in IIS.
+- **Plesk itself.** IIS and its Node.js module were simulated. Plesk's own address rules and folder permissions can only be checked on the server.
 - **Start after a reboot**, a real domain, and a real HTTPS certificate.
 - **SQL Server 2017 to 2022.** The features used exist from 2017, but tests used 2025.
 - **S3 storage**, which is optional. Uploads were tested on local disk.

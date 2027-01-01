@@ -51,7 +51,10 @@ test("a visitor cannot dodge the sign-in limit by inventing addresses", async ({
   const own = `203.0.113.${Math.floor(Math.random() * 250)}`;
   const statuses: number[] = [];
   for (let i = 0; i < 62; i++) {
-    const res = await request.post("/api/auth/login", { headers: { "x-forwarded-for": `10.0.${i}.1, ${own}:5${1000 + i}` }, data: { email: `nobody${i}-${own}@test.example`, password: "wrong-password" } });
+    const forged = `10.0.${i}.1`;
+    // In the Plesk setup the simulated IIS adds the real address. Otherwise this test does.
+    const headers: Record<string, string> = process.env.TEST_PLESK_PACKAGE ? { "x-forwarded-for": forged, "x-test-address": own } : { "x-forwarded-for": `${forged}, ${own}:5${1000 + i}` };
+    const res = await request.post("/api/auth/login", { headers, data: { email: `nobody${i}-${own}@test.example`, password: "wrong-password" } });
     statuses.push(res.status());
   }
   expect(statuses.slice(0, 60).every((s) => s === 401)).toBe(true);

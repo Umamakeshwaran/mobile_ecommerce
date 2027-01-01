@@ -23,7 +23,8 @@
     "db:import": "tsx scripts/import-postgres.ts",
     "db:backup": "tsx scripts/backup.ts backup",
     "db:restore": "tsx scripts/backup.ts restore",
-    "db:script": "tsx scripts/sql-script.ts"
+    "db:script": "tsx scripts/sql-script.ts",
+    "package:plesk": "tsx scripts/package-plesk.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",

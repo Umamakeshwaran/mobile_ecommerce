@@ -38,7 +38,7 @@ The demo brands (Novara, Kestrel, Lumio, Orbit) are fictional. Their pictures we
 
 ## Deploy
 
-Follow the [Windows Server guide](docs/windows-deployment.md). It covers installation, IIS, HTTPS, start after reboot, updates, and backups.
+Follow the [Windows Server guide](docs/windows-deployment.md). It covers installation, IIS, HTTPS, start after reboot, updates, and backups. If you only have the Plesk control panel, follow the [Plesk guide](docs/plesk-deployment.md).
 
 The shop keeps its tables in a schema named `shop`, so it can share a database with other programs.
 
