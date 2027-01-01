@@ -1,0 +1,2589 @@
+{
+  "version": "2",
+  "dialect": "mssql",
+  "id": "a755798d-d20c-4c9d-8fd5-4f6121726919",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "ddl": [
+    {
+      "schema": "shop",
+      "name": "banners",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "brands",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "categories",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "inquiries",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "order_events",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "order_items",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "orders",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "product_media",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "products",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "rate_limits",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "sessions",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "settings",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "users",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "name": "variants",
+      "entityType": "tables"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "placement",
+      "type": "nvarchar(10)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "eyebrow",
+      "type": "nvarchar(60)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "title",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "subtitle",
+      "type": "nvarchar(250)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "cta_label",
+      "type": "nvarchar(40)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "cta_href",
+      "type": "nvarchar(300)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "image_url",
+      "type": "nvarchar(600)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "product_id",
+      "type": "int",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "sort",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "active",
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "created_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "name",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "slug",
+      "type": "nvarchar(100) collate Latin1_General_100_BIN2",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "description",
+      "type": "nvarchar(600)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "logo_url",
+      "type": "nvarchar(600)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "sort",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "created_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "name",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "slug",
+      "type": "nvarchar(100) collate Latin1_General_100_BIN2",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "description",
+      "type": "nvarchar(600)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "sort",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "created_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "reference",
+      "type": "nvarchar(20) collate Latin1_General_100_BIN2",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "name",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "phone",
+      "type": "nvarchar(30)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "email",
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "message",
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "product_id",
+      "type": "int",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "product_name",
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "status",
+      "type": "nvarchar(20)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "staff_notes",
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "is_demo",
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "created_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "updated_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "order_id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "status",
+      "type": "nvarchar(20)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "note",
+      "type": "nvarchar(300)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "actor",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "created_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "order_id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "variant_id",
+      "type": "int",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "product_name",
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "brand_name",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "variant_label",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "sku",
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "image_url",
+      "type": "nvarchar(600)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "unit_price",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "unit_mrp",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "quantity",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "reference",
+      "type": "nvarchar(20) collate Latin1_General_100_BIN2",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "access_token",
+      "type": "nvarchar(64) collate Latin1_General_100_BIN2",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "idempotency_key",
+      "type": "nvarchar(64) collate Latin1_General_100_BIN2",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "status",
+      "type": "nvarchar(20)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "payment_status",
+      "type": "nvarchar(20)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "customer_name",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "phone",
+      "type": "nvarchar(30)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "email",
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "fulfilment",
+      "type": "nvarchar(10)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "address",
+      "type": "nvarchar(300)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "city",
+      "type": "nvarchar(100)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "state",
+      "type": "nvarchar(100)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "pincode",
+      "type": "nvarchar(10)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "payment_method",
+      "type": "nvarchar(100)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "notes",
+      "type": "nvarchar(500)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "subtotal",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "delivery_fee",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "total",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "is_demo",
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "created_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "updated_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "color_name",
+      "type": "nvarchar(60)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "kind",
+      "type": "nvarchar(20)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "view",
+      "type": "nvarchar(20)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "urls",
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "alt",
+      "type": "nvarchar(250)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "sort",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "is_demo",
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "name",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "slug",
+      "type": "nvarchar(100) collate Latin1_General_100_BIN2",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "brand_id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "category_id",
+      "type": "int",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "tagline",
+      "type": "nvarchar(200)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "description",
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "highlights",
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "specs",
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "warranty",
+      "type": "nvarchar(300)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "delivery_info",
+      "type": "nvarchar(300)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "status",
+      "type": "nvarchar(20)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "featured",
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "is_demo",
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "created_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "updated_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "rate_limits",
+      "name": "key",
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "rate_limits",
+      "name": "count",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "rate_limits",
+      "name": "reset_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "sessions",
+      "name": "id",
+      "type": "nvarchar(64) collate Latin1_General_100_BIN2",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "sessions",
+      "name": "user_id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "sessions",
+      "name": "expires_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "settings",
+      "name": "key",
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "settings",
+      "name": "value",
+      "type": "nvarchar(max)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "settings",
+      "name": "updated_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "email",
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "name",
+      "type": "nvarchar(120)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "password_hash",
+      "type": "nvarchar(255)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "role",
+      "type": "nvarchar(20)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "active",
+      "type": "bit",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "last_login_at",
+      "type": "datetime2(3)",
+      "notNull": false,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "created_at",
+      "type": "datetime2(3)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": {
+        "seed": 1,
+        "increment": 1
+      },
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "product_id",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "sku",
+      "type": "nvarchar(80)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "color_name",
+      "type": "nvarchar(60)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "color_hex",
+      "type": "nvarchar(7)",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "ram_gb",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "storage_gb",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "price",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "mrp",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "stock",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "sort",
+      "type": "int",
+      "notNull": true,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "brands_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "categories_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "order_events_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "order_items_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_media_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "rate_limits",
+      "name": "rate_limits_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "key"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "sessions",
+      "name": "sessions_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "settings",
+      "name": "settings_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "key"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "users_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_pkey",
+      "nameExplicit": false,
+      "columns": [
+        "id"
+      ],
+      "entityType": "pks"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_product_id_products_id_fk",
+      "columns": [
+        "product_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "products",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_product_id_products_id_fk",
+      "columns": [
+        "product_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "products",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "order_events_order_id_orders_id_fk",
+      "columns": [
+        "order_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "orders",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "order_items_order_id_orders_id_fk",
+      "columns": [
+        "order_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "orders",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "order_items_variant_id_variants_id_fk",
+      "columns": [
+        "variant_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "variants",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_media_product_id_products_id_fk",
+      "columns": [
+        "product_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "products",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_brand_id_brands_id_fk",
+      "columns": [
+        "brand_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "brands",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_category_id_categories_id_fk",
+      "columns": [
+        "category_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "categories",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "sessions",
+      "name": "sessions_user_id_users_id_fk",
+      "columns": [
+        "user_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_product_id_products_id_fk",
+      "columns": [
+        "product_id"
+      ],
+      "nameExplicit": false,
+      "schemaTo": "shop",
+      "tableTo": "products",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_created_idx",
+      "columns": [
+        {
+          "value": "created_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "order_events_order_idx",
+      "columns": [
+        {
+          "value": "order_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "order_items",
+      "name": "order_items_order_idx",
+      "columns": [
+        {
+          "value": "order_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_created_idx",
+      "columns": [
+        {
+          "value": "created_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_status_idx",
+      "columns": [
+        {
+          "value": "status",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_media_product_idx",
+      "columns": [
+        {
+          "value": "product_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_brand_idx",
+      "columns": [
+        {
+          "value": "brand_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_status_idx",
+      "columns": [
+        {
+          "value": "status",
+          "isExpression": false
+        },
+        {
+          "value": "featured",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "sessions",
+      "name": "sessions_user_idx",
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_option_idx",
+      "columns": [
+        {
+          "value": "product_id",
+          "isExpression": false
+        },
+        {
+          "value": "color_name",
+          "isExpression": false
+        },
+        {
+          "value": "ram_gb",
+          "isExpression": false
+        },
+        {
+          "value": "storage_gb",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_price_idx",
+      "columns": [
+        {
+          "value": "price",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "brands_name_key",
+      "nameExplicit": false,
+      "columns": [
+        "name"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "brands_slug_key",
+      "nameExplicit": false,
+      "columns": [
+        "slug"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "categories_name_key",
+      "nameExplicit": false,
+      "columns": [
+        "name"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "categories_slug_key",
+      "nameExplicit": false,
+      "columns": [
+        "slug"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_reference_key",
+      "nameExplicit": false,
+      "columns": [
+        "reference"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_reference_key",
+      "nameExplicit": false,
+      "columns": [
+        "reference"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_access_token_key",
+      "nameExplicit": false,
+      "columns": [
+        "access_token"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_idempotency_key_key",
+      "nameExplicit": false,
+      "columns": [
+        "idempotency_key"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_slug_key",
+      "nameExplicit": false,
+      "columns": [
+        "slug"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "users_email_key",
+      "nameExplicit": false,
+      "columns": [
+        "email"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_sku_key",
+      "nameExplicit": false,
+      "columns": [
+        "sku"
+      ],
+      "entityType": "uniques"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_status_valid",
+      "value": "[inquiries].[status] in ('new', 'contacted', 'closed')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "order_events_status_valid",
+      "value": "[order_events].[status] in ('pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_status_valid",
+      "value": "[orders].[status] in ('pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_payment_valid",
+      "value": "[orders].[payment_status] in ('unpaid', 'paid', 'refunded')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_media_kind_valid",
+      "value": "[product_media].[kind] in ('image', 'spin', 'model')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_status_valid",
+      "value": "[products].[status] in ('draft', 'published')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "users_role_valid",
+      "value": "[users].[role] in ('admin', 'manager', 'staff')",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_stock_nonneg",
+      "value": "[variants].[stock] >= 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_price_valid",
+      "value": "[variants].[price] > 0 and [variants].[mrp] >= [variants].[price]",
+      "entityType": "checks"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_placement_default",
+      "column": "placement",
+      "nameExplicit": false,
+      "default": "('hero')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_eyebrow_default",
+      "column": "eyebrow",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_subtitle_default",
+      "column": "subtitle",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_cta_label_default",
+      "column": "cta_label",
+      "nameExplicit": false,
+      "default": "('Shop now')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_cta_href_default",
+      "column": "cta_href",
+      "nameExplicit": false,
+      "default": "('/phones')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_sort_default",
+      "column": "sort",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_active_default",
+      "column": "active",
+      "nameExplicit": false,
+      "default": "((1))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "banners",
+      "name": "banners_created_at_default",
+      "column": "created_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "brands_description_default",
+      "column": "description",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "brands_sort_default",
+      "column": "sort",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "brands",
+      "name": "brands_created_at_default",
+      "column": "created_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "categories_description_default",
+      "column": "description",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "categories_sort_default",
+      "column": "sort",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "categories",
+      "name": "categories_created_at_default",
+      "column": "created_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_email_default",
+      "column": "email",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_product_name_default",
+      "column": "product_name",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_status_default",
+      "column": "status",
+      "nameExplicit": false,
+      "default": "('new')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_staff_notes_default",
+      "column": "staff_notes",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_is_demo_default",
+      "column": "is_demo",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_created_at_default",
+      "column": "created_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "inquiries",
+      "name": "inquiries_updated_at_default",
+      "column": "updated_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "order_events_note_default",
+      "column": "note",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "order_events_actor_default",
+      "column": "actor",
+      "nameExplicit": false,
+      "default": "('Customer')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "order_events",
+      "name": "order_events_created_at_default",
+      "column": "created_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_status_default",
+      "column": "status",
+      "nameExplicit": false,
+      "default": "('pending')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_payment_status_default",
+      "column": "payment_status",
+      "nameExplicit": false,
+      "default": "('unpaid')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_email_default",
+      "column": "email",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_address_default",
+      "column": "address",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_city_default",
+      "column": "city",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_state_default",
+      "column": "state",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_pincode_default",
+      "column": "pincode",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_notes_default",
+      "column": "notes",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_delivery_fee_default",
+      "column": "delivery_fee",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_is_demo_default",
+      "column": "is_demo",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_created_at_default",
+      "column": "created_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "orders",
+      "name": "orders_updated_at_default",
+      "column": "updated_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_media_view_default",
+      "column": "view",
+      "nameExplicit": false,
+      "default": "('other')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_media_alt_default",
+      "column": "alt",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_media_sort_default",
+      "column": "sort",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "product_media",
+      "name": "product_media_is_demo_default",
+      "column": "is_demo",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_tagline_default",
+      "column": "tagline",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_description_default",
+      "column": "description",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_highlights_default",
+      "column": "highlights",
+      "nameExplicit": false,
+      "default": "('[]')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_specs_default",
+      "column": "specs",
+      "nameExplicit": false,
+      "default": "('[]')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_warranty_default",
+      "column": "warranty",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_delivery_info_default",
+      "column": "delivery_info",
+      "nameExplicit": false,
+      "default": "('')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_status_default",
+      "column": "status",
+      "nameExplicit": false,
+      "default": "('draft')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_featured_default",
+      "column": "featured",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_is_demo_default",
+      "column": "is_demo",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_created_at_default",
+      "column": "created_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "products",
+      "name": "products_updated_at_default",
+      "column": "updated_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "rate_limits",
+      "name": "rate_limits_count_default",
+      "column": "count",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "settings",
+      "name": "settings_updated_at_default",
+      "column": "updated_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "users_role_default",
+      "column": "role",
+      "nameExplicit": false,
+      "default": "('staff')",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "users_active_default",
+      "column": "active",
+      "nameExplicit": false,
+      "default": "((1))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "users",
+      "name": "users_created_at_default",
+      "column": "created_at",
+      "nameExplicit": false,
+      "default": "(sysutcdatetime())",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_stock_default",
+      "column": "stock",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    },
+    {
+      "schema": "shop",
+      "table": "variants",
+      "name": "variants_sort_default",
+      "column": "sort",
+      "nameExplicit": false,
+      "default": "((0))",
+      "entityType": "defaults"
+    }
+  ],
+  "renames": []
+}

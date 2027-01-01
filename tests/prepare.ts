@@ -9,14 +9,11 @@ run(async () => {
   if (!parseDatabaseUrl().database.endsWith("_test")) throw new Error("Tests erase their database, so its name must end in _test.");
   rmSync(".data/test", { recursive: true, force: true });
   const { db, migrate, close } = await openDatabase();
-  const [tables] = (await db.execute(sql`select table_name as name from information_schema.tables where table_schema = database()`)) as unknown as [{ name: string }[]];
-  if (tables.length) {
-    await db.transaction(async (tx) => {
-      await tx.execute(sql`set foreign_key_checks = 0`);
-      await tx.execute(sql`drop table ${sql.join(tables.map((t) => sql.identifier(t.name)), sql`, `)}`);
-      await tx.execute(sql`set foreign_key_checks = 1`);
-    });
-  }
+  await db.execute(sql`
+    declare @drop nvarchar(max) = N'';
+    select @drop += N'alter table shop.' + quotename(object_name(parent_object_id)) + N' drop constraint ' + quotename(name) + N';' from sys.foreign_keys where schema_id = schema_id(N'shop');
+    select @drop += N'drop table shop.' + quotename(name) + N';' from sys.tables where schema_id = schema_id(N'shop');
+    exec sp_executesql @drop;`);
   await migrate();
   await seedEssentials(db, { email: process.env.ADMIN_EMAIL!, password: process.env.ADMIN_PASSWORD! });
   await seedCatalogue(db);

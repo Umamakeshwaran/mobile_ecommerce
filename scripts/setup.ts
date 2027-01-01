@@ -8,7 +8,7 @@ import { seedCatalogue, seedEssentials, seedOrders } from "./seed-data";
 run(async () => {
   const handle = await openDatabase();
   try {
-    console.log(`Connected to MySQL ${handle.serverVersion}.`);
+    console.log(`Connected to SQL Server ${handle.version}.`);
     if (!process.env.ADMIN_PASSWORD) {
       process.env.ADMIN_EMAIL ||= "admin@example.com";
       process.env.ADMIN_PASSWORD = randomBytes(12).toString("base64url");

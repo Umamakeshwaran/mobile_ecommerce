@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Db } from "../src/db";
+import { loadProducts } from "../src/db/load";
 import * as t from "../src/db/schema";
 import { DEFAULT_BRAND } from "../src/lib/brand";
 import type { OrderStatus } from "../src/lib/constants";
@@ -24,10 +25,8 @@ const VIEW_ALT: Record<string, string> = {
 };
 
 export async function seedEssentials(db: Db, admin: { email: string; password: string }) {
-  await db.insert(t.settings).ignore().values([
-    { key: "brand", value: DEFAULT_BRAND },
-    { key: "store", value: DEFAULT_STORE },
-  ]);
+  const saved = (await db.select({ key: t.settings.key }).from(t.settings)).map((r) => r.key);
+  for (const [key, value] of Object.entries({ brand: DEFAULT_BRAND, store: DEFAULT_STORE })) if (!saved.includes(key)) await db.insert(t.settings).values({ key, value });
   const email = admin.email.trim().toLowerCase();
   const [existing] = await db.select().from(t.users).where(eq(t.users.email, email));
   if (existing) return false;
@@ -36,7 +35,7 @@ export async function seedEssentials(db: Db, admin: { email: string; password: s
 }
 
 export async function seedCatalogue(db: Db) {
-  const [any] = await db.select({ id: t.products.id }).from(t.products).limit(1);
+  const [any] = await db.select({ id: t.products.id }).top(1).from(t.products);
   if (any) return false;
 
   await db.transaction(async (tx) => {
@@ -47,7 +46,7 @@ export async function seedCatalogue(db: Db) {
     const ids: Record<string, number> = {};
 
     for (const [index, p] of products.entries()) {
-      const [row] = await tx.insert(t.products).values({
+      const [row] = await tx.insert(t.products).output({ id: t.products.id }).values({
         name: p.name, slug: p.slug, tagline: p.tagline, description: p.description, highlights: p.highlights,
         brandId: brandRows.find((b) => b.slug === p.brand)!.id,
         categoryId: categoryRows.find((c) => c.slug === p.category)!.id,
@@ -56,7 +55,7 @@ export async function seedCatalogue(db: Db) {
         deliveryInfo: "Dispatched within 24 hours of confirmation. Delivery in 2 to 5 working days.",
         status: "published", featured: p.featured, isDemo: true,
         createdAt: new Date(Date.now() - index * 86_400_000),
-      }).$returningId();
+      });
       ids[p.slug] = row.id;
 
       // Deterministic stock with a few low and sold-out options, so every state is visible in the demo.
@@ -99,9 +98,9 @@ export async function seedCatalogue(db: Db) {
 
 /** Invented orders and inquiries so the dashboard has something to chart. All flagged is_demo. */
 export async function seedOrders(db: Db) {
-  const [any] = await db.select({ id: t.orders.id }).from(t.orders).where(eq(t.orders.isDemo, true)).limit(1);
+  const [any] = await db.select({ id: t.orders.id }).top(1).from(t.orders).where(eq(t.orders.isDemo, true));
   if (any) return false;
-  const catalogue = await db.query.products.findMany({ where: eq(t.products.isDemo, true), with: { brand: true, variants: true, media: true } });
+  const catalogue = await loadProducts(db, eq(t.products.isDemo, true));
   if (!catalogue.length) return false;
 
   // Small seeded generator: the same demo data every time.
@@ -127,13 +126,13 @@ export async function seedOrders(db: Db) {
       const subtotal = variant.price * quantity;
       const deliveryFee = pickup || subtotal >= 20000 ? 0 : 149;
       const [city, st, pincode] = pick(cities);
-      const [order] = await tx.insert(t.orders).values({
+      const [order] = await tx.insert(t.orders).output({ id: t.orders.id }).values({
         reference: `ORD-DEMO${String(i + 1).padStart(2, "0")}`, accessToken: randomBytes(24).toString("base64url"), idempotencyKey: `demo-${i}`,
         status, paymentStatus: status === "delivered" ? "paid" : "unpaid",
         customerName: `Demo Customer ${i + 1}`, phone: `90000${String(10000 + i)}`, email: `customer${i + 1}@example.com`,
         fulfilment: pickup ? "pickup" : "delivery", address: pickup ? "" : `${i + 1} Sample Road`, city: pickup ? "" : city, state: pickup ? "" : st, pincode: pickup ? "" : pincode,
         paymentMethod: pickup ? "Pay in store" : "Cash on delivery", subtotal, deliveryFee, total: subtotal + deliveryFee, isDemo: true, createdAt, updatedAt: createdAt,
-      }).$returningId();
+      });
       await tx.insert(t.orderItems).values({
         orderId: order.id, variantId: variant.id, productName: product.name, brandName: product.brand.name, sku: variant.sku, quantity,
         variantLabel: `${variant.colorName}, ${variant.ramGb} GB + ${variant.storageGb} GB`, unitPrice: variant.price, unitMrp: variant.mrp,

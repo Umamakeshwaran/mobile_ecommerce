@@ -1,77 +1,102 @@
 import { readFileSync } from "node:fs";
-import type { PoolOptions } from "mysql2/promise";
+import type { config as MssqlConfig } from "mssql";
 
 // The one place that reads DATABASE_URL. Messages here never include the user name or password.
 export class DatabaseConfigError extends Error {}
 
-const EXAMPLE = "mysql://user:password@127.0.0.1:3306/mobile_shop";
+const EXAMPLE = "Server=127.0.0.1,1433;Database=mobile_shop;User Id=shop;Password=your-password;";
 const fail = (message: string): never => { throw new DatabaseConfigError(message); };
+const unquote = (v: string) => v.trim().replace(/^(["'])([\s\S]*)\1$/, "$2");
 
-/** Accepts mysql:// URLs and the "Server=...;Database=...;Uid=...;Pwd=..." style common on Windows. */
-export function parseDatabaseUrl(raw = process.env.DATABASE_URL): PoolOptions & { host: string; port: number; database: string } {
-  const value = raw?.trim().replace(/^(["'])(.*)\1$/, "$2") ?? "";
+export type DatabaseConfig = MssqlConfig & { server: string; database: string; options: NonNullable<MssqlConfig["options"]> };
+
+/** Accepts the "Server=...;Database=...;" style that Windows hosts give out, and sqlserver:// or mssql:// addresses. */
+export function parseDatabaseUrl(raw = process.env.DATABASE_URL): DatabaseConfig {
+  const value = unquote(raw ?? "");
   if (!value) return fail(`DATABASE_URL is not set. Add it to .env.local, for example ${EXAMPLE}`);
-  if (/^(jdbc:)?(sqlserver|mssql):/i.test(value) || /(^|;)\s*(data source|initial catalog|integrated security|trusted_connection|trustservercertificate|multipleactiveresultsets|attachdbfilename)\s*=/i.test(value) || /(^|;)\s*server\s*=\s*(tcp:|\(localdb\)|[^;]*\\|[^;]*,\s*\d+)/i.test(value))
-    return fail("DATABASE_URL is a Microsoft SQL Server connection string. This application needs MySQL 8.");
-  if (/^postgres(ql)?:/i.test(value)) return fail("DATABASE_URL is a PostgreSQL connection string. This application needs MySQL 8.");
+  if (/^(jdbc:)?mysql:/i.test(value)) return fail("DATABASE_URL is a MySQL connection string. This application needs Microsoft SQL Server.");
+  if (/^postgres(ql)?:/i.test(value)) return fail("DATABASE_URL is a PostgreSQL connection string. This application needs Microsoft SQL Server.");
 
-  let host: string, port: number, user: string, password: string, database: string, tls: string;
-  if (/^mysql:\/\//i.test(value)) {
+  // Every form is reduced to key=value pairs.
+  let text = value;
+  const pairs = new Map<string, string>();
+  const address = value.match(/^(?:jdbc:)?(?:sqlserver|mssql):\/\/(.*)$/i)?.[1];
+  if (address !== undefined && address.includes("@") && !address.split("@")[0].includes(";")) {
     try {
-      const url = new URL(value);
-      [host, port, user, password, database] = [url.hostname.replace(/^\[|\]$/g, ""), Number(url.port || 3306), decodeURIComponent(url.username), decodeURIComponent(url.password), decodeURIComponent(url.pathname.slice(1))];
-      tls = url.searchParams.get("ssl-mode") ?? url.searchParams.get("sslmode") ?? "";
-    } catch {
-      return fail("DATABASE_URL could not be read. Percent-encode special characters in the password: @ is %40, : is %3A, / is %2F, # is %23, % is %25.");
-    }
-  } else if (/(^|;)\s*(server|host)\s*=/i.test(value)) {
-    // A value may be quoted so that it can contain a semicolon.
-    const parts = new Map([...value.matchAll(/([^=;]+)=\s*("[^"]*"|'[^']*'|[^;]*)/g)].map((m) => [m[1].trim().toLowerCase().replace(/\s+/g, ""), m[2].trim().replace(/^(["'])(.*)\1$/, "$2")]));
-    const get = (...keys: string[]) => keys.map((k) => parts.get(k)).find((v) => v !== undefined) ?? "";
-    [host, port, user, password, database, tls] = [get("server", "host"), Number(get("port") || 3306), get("uid", "userid", "user", "username"), get("pwd", "password"), get("database"), get("sslmode")];
-  } else return fail(`DATABASE_URL is not a MySQL connection string. Use ${EXAMPLE}`);
+      const url = new URL(`http://${address}`);
+      pairs.set("server", url.hostname + (url.port ? `,${url.port}` : "")).set("database", decodeURIComponent(url.pathname.slice(1))).set("userid", decodeURIComponent(url.username)).set("password", decodeURIComponent(url.password));
+      url.searchParams.forEach((v, k) => pairs.set(k.toLowerCase(), v));
+    } catch { return fail("DATABASE_URL could not be read. Use the Server=...;Database=...; form, where the password needs no special codes."); }
+    text = "";
+  } else if (address !== undefined) {
+    const [server, ...rest] = address.split(";");
+    pairs.set("server", server.replace(/:(\d+)$/, ",$1"));
+    text = rest.join(";");
+  }
+  for (const m of text.matchAll(/([^=;]+)=\s*("(?:[^"]|"")*"|'(?:[^']|'')*'|[^;]*)/g)) pairs.set(m[1].toLowerCase().replace(/\s+/g, ""), unquote(m[2]));
+  const get = (...keys: string[]) => keys.map((k) => pairs.get(k)).find((v) => v !== undefined) ?? "";
 
-  if (!host || !user) return fail(`DATABASE_URL needs a host and a user, for example ${EXAMPLE}`);
-  if (!database) return fail("DATABASE_URL needs a database name at the end, for example /mobile_shop");
-  if (!Number.isInteger(port) || port < 1 || port > 65535) return fail("The port in DATABASE_URL is not valid. MySQL normally uses 3306.");
+  const source = get("server", "datasource", "address", "addr", "networkaddress").replace(/^tcp:/i, "");
+  if (!source) return fail(`DATABASE_URL is not a SQL Server connection string. Use ${EXAMPLE}`);
+  if (/^\(localdb\)/i.test(source)) return fail("DATABASE_URL points to LocalDB, which websites can't use. Use SQL Server or SQL Server Express.");
+  if (/^(true|yes|sspi)$/i.test(get("integratedsecurity", "trusted_connection"))) return fail("DATABASE_URL uses Windows sign-in. This application needs a SQL Server login: User Id=...;Password=...;");
 
+  const [, host, instance, portText] = source.match(/^([^\\,]*)(?:\\([^,]*))?(?:,\s*(.*))?$/) ?? [];
+  const server = /^(\.|\(local\))$/i.test(host ?? "") ? "localhost" : (host ?? "").trim();
+  const port = portText || get("port");
+  const [user, password, database] = [get("userid", "uid", "user", "username"), get("password", "pwd"), get("database", "initialcatalog")];
+  if (!server || !user) return fail(`DATABASE_URL needs a server and a user, for example ${EXAMPLE}`);
+  if (!database) return fail("DATABASE_URL needs a database name, for example Database=mobile_shop;");
+  if (port && !(Number.isInteger(Number(port)) && Number(port) > 0 && Number(port) < 65536)) return fail("The port in DATABASE_URL is not valid. SQL Server normally uses 1433.");
+
+  const local = /^(localhost|127(\.\d+){3}|::1)$/i.test(server);
+  const yes = (v: string) => /^(true|yes|1)$/i.test(v);
   const ca = process.env.DATABASE_SSL_CA;
-  const secure = Boolean(ca) || process.env.DATABASE_SSL === "true" || /^(required|verify)/i.test(tls);
-  // MySQL 8 sends a key for the password exchange. Without TLS that is safe only inside this computer.
-  const local = /^(localhost|127(\.\d+){3}|::1)$/i.test(host);
-  return { host, port, user, password, database, allowPublicKeyRetrieval: local && !secure, ...(secure ? { ssl: { rejectUnauthorized: true, ...(ca ? { ca: readFileSync(ca, "utf8") } : {}) } } : {}) };
+  return {
+    server, database, user, password,
+    ...(port || !instance ? { port: Number(port || 1433) } : {}),
+    options: {
+      // Encrypted unless it is switched off. The certificate is checked unless the server is this computer or the string says to trust it.
+      encrypt: !/^(false|no|optional)$/i.test(get("encrypt")),
+      trustServerCertificate: get("trustservercertificate") ? yes(get("trustservercertificate")) : local && !ca,
+      ...(instance && !port ? { instanceName: instance } : {}),
+      ...(ca ? { cryptoCredentialsDetails: { ca: readFileSync(ca, "utf8") } } : {}),
+    },
+  };
 }
 
-type MysqlError = { code?: string; errno?: number; sqlMessage?: string; message?: string };
+type Failure = { number?: number; codes: string[]; message: string };
 
-/** The driver's error, looking through Drizzle's wrapper (whose message lists every query value). */
-export function mysqlError(error: unknown): MysqlError {
-  let e = error as MysqlError & { cause?: unknown };
-  while (e?.cause && typeof e.cause === "object") e = e.cause as typeof e;
-  return e ?? {};
+/** The server's own error, looking through the wrappers of Drizzle (whose message lists every query value) and the driver. */
+export function sqlError(error: unknown): Failure {
+  const result: Failure = { codes: [], message: "" };
+  const queue = [error]; const seen = new Set<unknown>();
+  while (queue.length) {
+    const e = queue.shift() as { number?: unknown; code?: unknown; message?: unknown; cause?: unknown; originalError?: unknown; errors?: unknown[] } | undefined;
+    if (!e || typeof e !== "object" || seen.has(e)) continue;
+    seen.add(e);
+    if (typeof e.number === "number") { result.number ??= e.number; result.message ||= String(e.message); }
+    if (typeof e.code === "string") { result.codes.push(e.code); result.message ||= String(e.message ?? ""); }
+    queue.push(e.cause, e.originalError, ...(Array.isArray(e.errors) ? e.errors : []));
+  }
+  return result;
 }
 
 /** A plain explanation when the database can't be used at all; otherwise undefined. */
 export function connectionProblem(error: unknown): string | undefined {
   if (error instanceof DatabaseConfigError) return error.message;
-  const { code = "", message = "" } = mysqlError(error);
-  if (/allowPublicKeyRetrieval|RSA public key/i.test(message)) return "MySQL is on another computer and the connection is not encrypted. Set DATABASE_SSL_CA to the server's CA certificate file (ca.pem in MySQL's data folder).";
-  let where = "the address in DATABASE_URL";
-  let name = "in DATABASE_URL";
-  try { const c = parseDatabaseUrl(); where = `${c.host}:${c.port}`; name = `"${c.database}"`; } catch { /* keep the general wording */ }
-  const known: Record<string, string> = {
-    ECONNREFUSED: `Nothing accepted the connection at ${where}. Check that the MySQL service is running and the port is right.`,
-    ENOTFOUND: `The database server name in ${where} was not found. Check the spelling.`,
-    EAI_AGAIN: `The database server name in ${where} could not be looked up. Check the network.`,
-    ETIMEDOUT: `No MySQL answer from ${where}. Check the firewall, and that this is a MySQL server.`,
-    ECONNRESET: `${where} closed the connection. Check that this is a MySQL server.`,
-    PROTOCOL_CONNECTION_LOST: `${where} closed the connection. Check that this is a MySQL server.`,
-    ER_ACCESS_DENIED_ERROR: "MySQL refused the user name or password in DATABASE_URL.",
-    ER_DBACCESS_DENIED_ERROR: `This MySQL user has no access to the database ${name}. Grant it access first.`,
-    ER_BAD_DB_ERROR: `The database ${name} does not exist. Create it first.`,
-    ER_CON_COUNT_ERROR: "MySQL has no free connections. Raise max_connections or lower DATABASE_POOL_MAX.",
-    ER_NO_SUCH_TABLE: "The tables have not been created yet. Run: npm run db:migrate",
-    HANDSHAKE_SSL_ERROR: "The secure connection to MySQL failed. Check DATABASE_SSL and DATABASE_SSL_CA.",
-  };
-  return known[code];
+  const { codes, number, message } = sqlError(error);
+  let where = "the server in DATABASE_URL", name = "in DATABASE_URL", instance = false;
+  try { const c = parseDatabaseUrl(); instance = Boolean(c.options.instanceName); where = c.options.instanceName ? `${c.server}\\${c.options.instanceName}` : `${c.server}:${c.port}`; name = `"${c.database}"`; } catch { /* keep the general wording */ }
+  const has = (...list: string[]) => list.some((c) => codes.includes(c));
+  if (number === 208) return "The tables have not been created yet. Run: npm run db:migrate";
+  // SQL Server reports a wrong password and a database the login can't open in the same way.
+  if (has("ELOGIN") || number === 18456 || number === 4060) return `SQL Server refused the sign-in. Check the user name and password, and that this login may open the database ${name}.`;
+  if (/certificate|altnames/i.test(message) || codes.some((c) => /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(c))) return `The encryption certificate of ${where} could not be verified. Set DATABASE_SSL_CA to its CA certificate file, or add TrustServerCertificate=True; to DATABASE_URL if you trust the network.`;
+  if (has("ECONNREFUSED")) return `Nothing accepted the connection at ${where}. Check that SQL Server is running, TCP/IP is turned on, and the port is right.`;
+  if (has("ENOTFOUND", "EAI_AGAIN")) return `The database server name in ${where} was not found. Check the spelling.`;
+  if (has("EINSTLOOKUP") || (instance && has("ETIMEOUT"))) return `The instance ${where} was not found. Start the SQL Server Browser service, or give the port: Server=name,port;`;
+  if (has("ETIMEOUT") && /connect/i.test(message)) return `No SQL Server answer from ${where}. Check the address and the firewall.`;
+  if (has("ESOCKET", "ECONNRESET", "ECONNCLOSED", "ENOTOPEN", "ENOCONN", "EPIPE") || (number === undefined && has("ETIMEOUT"))) return `The connection to ${where} was lost or refused. Check that SQL Server is running.`;
+  return undefined;
 }

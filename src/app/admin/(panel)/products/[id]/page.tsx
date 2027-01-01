@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import { ProductEditor } from "@/components/admin/product-editor";
 import { PageTitle } from "@/components/admin/shell";
 import { getDb } from "@/db";
-import { brands, categories, productMedia, products, variants } from "@/db/schema";
+import { loadProducts } from "@/db/load";
+import { brands, categories, products } from "@/db/schema";
 import { requirePage } from "@/lib/auth";
 import type { ProductInput } from "@/lib/product-input";
 
@@ -15,8 +16,8 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1 || id > 2147483646) notFound();
   const db = await getDb();
-  const [p, b, c] = await Promise.all([
-    db.query.products.findFirst({ where: eq(products.id, id), with: { brand: true, variants: { orderBy: asc(variants.sort) }, media: { orderBy: [asc(productMedia.sort), asc(productMedia.id)] } } }),
+  const [[p], b, c] = await Promise.all([
+    loadProducts(db, eq(products.id, id), { variants: "sort" }),
     db.select().from(brands).orderBy(asc(brands.name)), db.select().from(categories).orderBy(asc(categories.sort)),
   ]);
   if (!p) notFound();

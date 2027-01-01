@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { cache } from "react";
-import { getDb } from "@/db";
+import { getDb, matched, transact } from "@/db";
 import { settings } from "@/db/schema";
 import { DEFAULT_BRAND, type Brand } from "./brand";
 import { DEFAULT_STORE, type StoreSettings } from "./store-settings";
@@ -17,7 +17,9 @@ export const getStore = cache(() => read<StoreSettings>("store", DEFAULT_STORE))
 
 export async function saveSetting(key: "brand" | "store", value: Record<string, unknown>) {
   const change = { value, updatedAt: new Date() };
-  await (await getDb()).insert(settings).values({ key, ...change }).onDuplicateKeyUpdate({ set: change });
+  await transact(async (tx) => {
+    if (!matched(await tx.update(settings).set(change).where(eq(settings.key, key)))) await tx.insert(settings).values({ key, ...change });
+  });
 }
 
 export const siteUrl = () => (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");

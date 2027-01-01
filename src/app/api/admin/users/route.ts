@@ -14,6 +14,6 @@ const schema = z.object({
 
 export const POST = adminRoute("users.manage", async (req) => {
   const { password, ...input } = schema.parse(await req.json());
-  const [row] = await (await getDb()).insert(users).values({ ...input, passwordHash: await hashPassword(password) }).$returningId();
+  const [row] = await (await getDb()).insert(users).output({ id: users.id }).values({ ...input, passwordHash: await hashPassword(password) });
   return row;
 });

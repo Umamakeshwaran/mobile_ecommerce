@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,7 +8,8 @@ import { Status } from "@/components/admin/status";
 import { WhatsAppIcon } from "@/components/icons";
 import { PrintButton } from "@/components/print-button";
 import { getDb } from "@/db";
-import { orderEvents, orders } from "@/db/schema";
+import { loadOrder } from "@/db/load";
+import { orders } from "@/db/schema";
 import { requirePage } from "@/lib/auth";
 import { telHref, whatsappHref } from "@/lib/brand";
 import { money, when } from "@/lib/format";
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Order" };
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   await requirePage("orders.manage");
   const id = Number((await params).id);
-  const o = Number.isInteger(id) && id > 0 && id < 2147483647 ? await (await getDb()).query.orders.findFirst({ where: eq(orders.id, id), with: { items: true, events: { orderBy: asc(orderEvents.id) } } }) : null;
+  const o = Number.isInteger(id) && id > 0 && id < 2147483647 ? await loadOrder(await getDb(), eq(orders.id, id)) : null;
   if (!o) notFound();
   const brand = await getBrand();
   const digits = o.phone.replace(/\D/g, "");

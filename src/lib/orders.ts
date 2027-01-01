@@ -1,9 +1,10 @@
 import "server-only";
 import { randomBytes, randomInt } from "node:crypto";
-import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, matched, transact } from "@/db";
-import { orderEvents, orderItems, orders, productMedia, products, variants } from "@/db/schema";
+import { loadOrder, loadProducts, loadVariants } from "@/db/load";
+import { orderEvents, orderItems, orders, products, variants } from "@/db/schema";
 import { ApiError } from "./api";
 import { imageFor } from "./catalogue";
 import { MAX_QTY, NEXT_STATUS, type OrderStatus } from "./constants";
@@ -44,7 +45,7 @@ export const orderSchema = z.object({
 
 export async function placeOrder(input: z.infer<typeof orderSchema>) {
   const db = await getDb();
-  const existing = () => db.query.orders.findFirst({ where: eq(orders.idempotencyKey, input.idempotencyKey), columns: { reference: true, accessToken: true } });
+  const existing = async () => (await db.select({ reference: orders.reference, accessToken: orders.accessToken }).from(orders).where(eq(orders.idempotencyKey, input.idempotencyKey))).at(0);
   const repeat = await existing();
   if (repeat) return repeat;
 
@@ -61,10 +62,7 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
 
   try {
     return await transact(async (tx) => {
-      const rows = await tx.query.variants.findMany({
-        where: inArray(variants.id, ids),
-        with: { product: { with: { brand: true, media: { where: eq(productMedia.kind, "image"), orderBy: [asc(productMedia.sort), asc(productMedia.id)] } } } },
-      });
+      const rows = await loadVariants(tx, ids);
       const lines = [];
       for (const id of ids) {
         const quantity = quantities.get(id)!;
@@ -88,12 +86,12 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
 
       const delivery = input.fulfilment === "delivery";
       const keys = { reference: reference("ORD"), accessToken: randomBytes(24).toString("base64url") };
-      const [order] = await tx.insert(orders).values({
+      const [order] = await tx.insert(orders).output({ id: orders.id }).values({
         ...keys, idempotencyKey: input.idempotencyKey,
         customerName: input.name, phone: input.phone, email: input.email, fulfilment: input.fulfilment,
         address: delivery ? input.address : "", city: delivery ? input.city : "", state: delivery ? input.state : "", pincode: delivery ? input.pincode : "",
         paymentMethod: method.label, notes: input.notes, subtotal, deliveryFee, total,
-      }).$returningId();
+      });
       await tx.insert(orderItems).values(lines.map((l) => ({ ...l, orderId: order.id })));
       await tx.insert(orderEvents).values({ orderId: order.id, status: "pending", note: "Order placed" });
       return keys;
@@ -108,7 +106,8 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
 
 export async function changeStatus(id: number, next: OrderStatus, note: string, actor: string) {
   await transact(async (tx) => {
-    const [order] = await tx.select({ status: orders.status }).from(orders).where(eq(orders.id, id)).for("update");
+    // Locks the order, so two people changing it at once are handled one after the other.
+    const { recordset: [order] } = await tx.execute<{ status: OrderStatus }>(sql`select status from ${orders} with (updlock, rowlock) where id = ${id}`);
     if (!order) throw new ApiError(404, "Order not found.");
     if (!NEXT_STATUS[order.status].includes(next)) throw new ApiError(409, `An order that is ${order.status} can't be moved to ${next}. Refresh to see its latest status.`);
     await tx.update(orders).set({ status: next, updatedAt: new Date() }).where(eq(orders.id, id));
@@ -120,10 +119,9 @@ export async function changeStatus(id: number, next: OrderStatus, note: string, 
   });
 }
 
-export const getOrderByToken = async (token: string) =>
-  (await getDb()).query.orders.findFirst({ where: eq(orders.accessToken, token), with: { items: true, events: { orderBy: asc(orderEvents.id) } } });
+export const getOrderByToken = async (token: string) => loadOrder(await getDb(), eq(orders.accessToken, token));
 
 export async function publishedProductName(id: number) {
-  const row = await (await getDb()).query.products.findFirst({ where: and(eq(products.id, id), eq(products.status, "published")), with: { brand: true } });
+  const [row] = await loadProducts(await getDb(), and(eq(products.id, id), eq(products.status, "published")));
   return row ? `${row.brand.name} ${row.name}` : null;
 }

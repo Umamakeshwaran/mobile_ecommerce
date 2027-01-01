@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
 const publicMedia = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) : null;
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["mysql2", "sharp"],
+  serverExternalPackages: ["mssql", "sharp"],
   poweredByHeader: false,
   images: {
     formats: ["image/webp"],

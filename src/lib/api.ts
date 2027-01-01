@@ -1,9 +1,9 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { transact } from "@/db";
-import { connectionProblem, mysqlError } from "@/db/config";
+import { connectionProblem, sqlError } from "@/db/config";
 import { rateLimits } from "@/db/schema";
 import { getUser, type SessionUser } from "./auth";
 import { can, type Permission } from "./constants";
@@ -25,17 +25,17 @@ function toResponse(error: unknown) {
     return NextResponse.json({ error: error.issues[0]?.message ?? "Check the form and try again.", fields }, { status: 400 });
   }
   if (error instanceof SyntaxError) return NextResponse.json({ error: "The request was not valid JSON." }, { status: 400 });
-  const { code, sqlMessage } = mysqlError(error);
-  if (code === "ER_DUP_ENTRY") return NextResponse.json({ error: "That name, SKU or option already exists. Use a different one." }, { status: 409 });
-  if (code === "ER_ROW_IS_REFERENCED_2" || code === "ER_NO_REFERENCED_ROW_2") return NextResponse.json({ error: "Other records still use this item, so it can't be changed or deleted yet." }, { status: 409 });
-  if (code === "ER_DATA_TOO_LONG") return NextResponse.json({ error: "One of the values is too long. Shorten it and try again." }, { status: 400 });
+  const { number, message } = sqlError(error);
+  if (number === 2627 || number === 2601) return NextResponse.json({ error: "That name, SKU or option already exists. Use a different one." }, { status: 409 });
+  if (number === 547) return NextResponse.json({ error: "Other records still use this item, so it can't be changed or deleted yet." }, { status: 409 });
+  if (number === 2628 || number === 8152) return NextResponse.json({ error: "One of the values is too long. Shorten it and try again." }, { status: 400 });
   const offline = connectionProblem(error);
   if (offline) {
     console.error(`Database: ${offline}`);
     return NextResponse.json({ error: "The shop's database isn't available right now. Try again in a moment." }, { status: 503 });
   }
   // Only the driver's own text for database errors: Drizzle's wrapper repeats customer details.
-  console.error(code && sqlMessage ? `Database: ${code} ${sqlMessage}` : error);
+  console.error(number ? `Database: error ${number} ${message}` : error);
   return NextResponse.json({ error: "Something went wrong on our side. Try again in a moment." }, { status: 500 });
 }
 
@@ -80,15 +80,15 @@ export function clientIp(req: NextRequest) {
   return own.replace(/^\[(.+)\](:\d+)?$/, "$1").replace(/^(\d+\.\d+\.\d+\.\d+):\d+$/, "$1").slice(0, 45);
 }
 
-/** Fixed-window limiter in MySQL, so it survives restarts. */
+/** Fixed-window limiter in the database, so it survives restarts. */
 export async function rateLimit(key: string, max: number, seconds: number) {
-  const later = sql`utc_timestamp(3) + interval ${seconds} second`;
-  const [row] = await transact(async (tx) => {
-    // MySQL assigns left to right, so "count" must be set while reset_at still holds the old value.
-    await tx.execute(sql`insert into ${rateLimits} (\`key\`, \`count\`, \`reset_at\`) values (${key}, 1, ${later})
-      on duplicate key update \`count\` = if(\`reset_at\` < utc_timestamp(3), 1, \`count\` + 1), \`reset_at\` = if(\`reset_at\` < utc_timestamp(3), ${later}, \`reset_at\`)`);
-    return tx.select({ count: rateLimits.count }).from(rateLimits).where(eq(rateLimits.key, key));
-  });
+  const fresh = sql`dateadd(second, ${seconds}, sysutcdatetime())`;
+  const { recordset: [row] } = await transact((tx) => tx.execute<{ count: number }>(sql`
+    merge ${rateLimits} with (holdlock) as t using (select ${key} as k) as s on t.[key] = s.k
+    when matched then update set [count] = case when t.[reset_at] < sysutcdatetime() then 1 else t.[count] + 1 end,
+      [reset_at] = case when t.[reset_at] < sysutcdatetime() then ${fresh} else t.[reset_at] end
+    when not matched then insert ([key], [count], [reset_at]) values (s.k, 1, ${fresh})
+    output inserted.[count] as [count];`));
   if (row.count > max) throw new ApiError(429, "Too many attempts. Wait a few minutes and try again.");
 }
 

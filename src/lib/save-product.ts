@@ -9,7 +9,7 @@ import type { ProductInput } from "./product-input";
 export async function saveProduct(id: number | null, { variants: options, media, ...fields }: ProductInput) {
   return transact(async (tx) => {
     if (id && !matched(await tx.update(products).set({ ...fields, updatedAt: new Date() }).where(eq(products.id, id)))) throw new ApiError(404, "This product no longer exists.");
-    const row = { id: id ?? (await tx.insert(products).values(fields).$returningId())[0].id, slug: fields.slug };
+    const row = { id: id ?? (await tx.insert(products).output({ id: products.id }).values(fields))[0].id, slug: fields.slug };
 
     const keep = options.flatMap((v) => v.id ?? []);
     await tx.delete(variants).where(and(eq(variants.productId, row.id), keep.length ? notInArray(variants.id, keep) : undefined));

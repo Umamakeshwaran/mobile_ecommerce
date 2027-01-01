@@ -25,7 +25,7 @@ $target = Join-Path $Folder (Get-Date -Format 'yyyy-MM-dd_HHmmss')
 New-Item -ItemType Directory $target | Out-Null
 Push-Location $AppRoot
 try {
-    & $node 'node_modules\tsx\dist\cli.mjs' 'scripts\backup.ts' 'backup' (Join-Path $target 'database.sql')
+    & $node 'node_modules\tsx\dist\cli.mjs' 'scripts\backup.ts' 'backup' (Join-Path $target 'database.json')
     if ($LASTEXITCODE -ne 0) { Remove-Item $target -Recurse; throw 'The database backup failed. Nothing was removed.' }
     $uploads = Get-Setting 'UPLOAD_DIR' '.data/uploads'
     if (Test-Path $uploads) { Compress-Archive -Path $uploads -DestinationPath (Join-Path $target 'uploads.zip') }

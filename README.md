@@ -4,11 +4,11 @@ A smartphone shop with an admin dashboard. Customers browse, rotate phones in 36
 
 ![Homepage](docs/screenshots/home-desktop.webp)
 
-**Stack:** Next.js 16 (App Router and API routes), React 19, TypeScript, Tailwind CSS 4, MySQL 8 with Drizzle ORM, and Three.js. It runs on Windows Server behind IIS and needs no cloud services. Test results and screenshots are in the [validation report](docs/VALIDATION_REPORT.md).
+**Stack:** Next.js 16 (App Router and API routes), React 19, TypeScript, Tailwind CSS 4, Microsoft SQL Server with Drizzle ORM, and Three.js. It runs on Windows Server behind IIS and needs no cloud services. Test results and screenshots are in the [validation report](docs/VALIDATION_REPORT.md).
 
 ## Run it locally
 
-You need Node.js 20.9 or newer and MySQL 8.0.16 or newer. MariaDB and Microsoft SQL Server don't work.
+You need Node.js 20.9 or newer and Microsoft SQL Server 2017 or newer. The free Express edition works. MySQL doesn't.
 
 1. Create a database and user. [`create-database.sql`](deploy/windows/create-database.sql) is an example.
 2. Copy `.env.example` to `.env.local` and set `DATABASE_URL`.
@@ -40,11 +40,13 @@ The demo brands (Novara, Kestrel, Lumio, Orbit) are fictional. Their pictures we
 
 Follow the [Windows Server guide](docs/windows-deployment.md). It covers installation, IIS, HTTPS, start after reboot, updates, and backups.
 
+The shop keeps its tables in a schema named `shop`, so it can share a database with other programs.
+
 To change the database later, edit `DATABASE_URL` in `.env.local` and restart the site. No code changes or rebuild are needed.
 
 ## Move data from the earlier version
 
-The first version stored its data in an embedded PostgreSQL database in `.data/pg`. Stop that version, then copy its data into an empty MySQL database:
+The first version stored its data in an embedded PostgreSQL database in `.data/pg`. Stop that version, then copy its data into SQL Server before you run any other setup command:
 
 ```bash
 npm run db:import -- .data/pg
@@ -95,7 +97,7 @@ Before the first test run, install the browser with `npx playwright install chro
 
 ```
 deploy/windows/       PowerShell scripts, IIS configuration, example SQL
-drizzle/              MySQL schema and migrations
+drizzle/              SQL Server schema and migrations
 scripts/              Setup, seed and demo media
 src/app/(shop)/       Customer pages
 src/app/admin/        Dashboard

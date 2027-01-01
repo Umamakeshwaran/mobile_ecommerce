@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, count, eq, gt, gte, like, inArray, lte, max, min, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
-import { banners, brands, categories, productMedia, products, variants } from "@/db/schema";
+import { loadProducts, loadVariants, type LoadedProduct } from "@/db/load";
+import { banners, brands, categories, products, variants } from "@/db/schema";
 
 export const PAGE_SIZE = 12;
 export const SORTS = {
@@ -33,11 +34,7 @@ export function parseFilters(search: Search): Filters {
   };
 }
 
-type ProductRow = typeof products.$inferSelect & {
-  brand: typeof brands.$inferSelect;
-  variants: (typeof variants.$inferSelect)[];
-  media: (typeof productMedia.$inferSelect)[];
-};
+type ProductRow = Omit<LoadedProduct, "category">;
 
 export type Card = {
   id: number; slug: string; name: string; brand: string; tagline: string; isDemo: boolean; has360: boolean;
@@ -69,13 +66,7 @@ function toCard(p: ProductRow, matches: (v: ProductRow["variants"][number]) => b
   };
 }
 
-const withAll = {
-  brand: true as const,
-  variants: { orderBy: [asc(variants.price), asc(variants.sort)] },
-  media: { orderBy: [asc(productMedia.sort), asc(productMedia.id)] },
-};
-
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
+const escapeLike = (s: string) => s.replace(/[[%_]/g, "[$&]");
 
 export async function listProducts(f: Filters) {
   const db = await getDb();
@@ -90,11 +81,11 @@ export async function listProducts(f: Filters) {
     .select({
       productId: variants.productId,
       low: min(variants.price).as("low"),
-      off: max(sql<number>`(${variants.mrp} - ${variants.price}) * 100 / ${variants.mrp}`).as("off"),
+      off: max(sql<number>`(${variants.mrp} - ${variants.price}) * 100.0 / ${variants.mrp}`).as("off"),
     })
     .from(variants).where(and(...option)).groupBy(variants.productId).as("offers");
 
-  const haystack = sql`concat_ws(' ', ${brands.name}, ${products.name}, ${products.tagline}, ${categories.name}, cast(${products.highlights} as char)) collate utf8mb4_0900_ai_ci`;
+  const haystack = sql`concat_ws(' ', ${brands.name}, ${products.name}, ${products.tagline}, ${categories.name}, ${products.highlights}) collate Latin1_General_100_CI_AI`;
   const where = and(
     eq(products.status, "published"),
     f.brand.length ? inArray(brands.slug, f.brand) : undefined,
@@ -102,8 +93,8 @@ export async function listProducts(f: Filters) {
     ...f.q.split(/\s+/).filter(Boolean).map((term) => like(haystack, `%${escapeLike(term)}%`)),
   );
   const order: Record<Sort, SQL[]> = {
-    featured: [sql`${products.featured} desc`, sql`${products.createdAt} desc`, sql`${products.id}`],
-    newest: [sql`${products.createdAt} desc`, sql`${products.id}`],
+    featured: [sql`${products.featured} desc`, sql`${products.createdAt} desc`],
+    newest: [sql`${products.createdAt} desc`],
     "price-asc": [sql`${offers.low} asc`],
     "price-desc": [sql`${offers.low} desc`],
     discount: [sql`${offers.off} desc`],
@@ -113,10 +104,10 @@ export async function listProducts(f: Filters) {
     .innerJoin(offers, eq(offers.productId, products.id))
     .innerJoin(brands, eq(brands.id, products.brandId))
     .leftJoin(categories, eq(categories.id, products.categoryId));
-  const page = await base.where(where).orderBy(...order[f.sort], asc(products.id)).limit(PAGE_SIZE).offset((f.page - 1) * PAGE_SIZE);
+  const page = await base.where(where).orderBy(...order[f.sort], asc(products.id)).offset((f.page - 1) * PAGE_SIZE).fetch(PAGE_SIZE);
 
   const ids = page.map((r) => r.id);
-  const rows = ids.length ? await db.query.products.findMany({ where: inArray(products.id, ids), with: withAll }) : [];
+  const rows = ids.length ? await loadProducts(db, inArray(products.id, ids)) : [];
   const matches = (v: ProductRow["variants"][number]) =>
     (!f.ram.length || f.ram.includes(v.ramGb)) && (!f.storage.length || f.storage.includes(v.storageGb)) &&
     (f.min == null || v.price >= f.min) && (f.max == null || v.price <= f.max) && (!f.inStock || v.stock > 0);
@@ -132,9 +123,9 @@ export async function getFacets() {
   const live = eq(products.status, "published");
   const [brandRows, categoryRows, options, [range]] = await Promise.all([
     db.select({ name: brands.name, slug: brands.slug, logoUrl: brands.logoUrl, description: brands.description, n: count(products.id) }).from(brands)
-      .innerJoin(products, and(eq(products.brandId, brands.id), live)).groupBy(brands.id).orderBy(asc(brands.sort), asc(brands.name)),
+      .innerJoin(products, and(eq(products.brandId, brands.id), live)).groupBy(brands.id, brands.name, brands.slug, brands.logoUrl, brands.description, brands.sort).orderBy(asc(brands.sort), asc(brands.name)),
     db.select({ name: categories.name, slug: categories.slug, description: categories.description, n: count(products.id) }).from(categories)
-      .innerJoin(products, and(eq(products.categoryId, categories.id), live)).groupBy(categories.id).orderBy(asc(categories.sort), asc(categories.name)),
+      .innerJoin(products, and(eq(products.categoryId, categories.id), live)).groupBy(categories.id, categories.name, categories.slug, categories.description, categories.sort).orderBy(asc(categories.sort), asc(categories.name)),
     db.selectDistinct({ ram: variants.ramGb, storage: variants.storageGb }).from(variants).innerJoin(products, and(eq(products.id, variants.productId), live)),
     db.select({ low: min(variants.price), high: max(variants.price) }).from(variants).innerJoin(products, and(eq(products.id, variants.productId), live)),
   ]);
@@ -148,7 +139,7 @@ export async function getFacets() {
 export type Facets = Awaited<ReturnType<typeof getFacets>>;
 
 async function cards(where: SQL | undefined, limit: number): Promise<Card[]> {
-  const rows = await (await getDb()).query.products.findMany({ where: and(eq(products.status, "published"), where), with: withAll, orderBy: sql`${products.createdAt} desc`, limit });
+  const rows = await loadProducts(await getDb(), and(eq(products.status, "published"), where), { top: limit });
   return rows.flatMap((r) => toCard(r) ?? []);
 }
 export const featuredCards = () => cards(eq(products.featured, true), 8);
@@ -162,17 +153,14 @@ export const cardsByIds = async (ids: number[]) => {
 
 /** Drafts are only returned when `preview` is set (signed-in catalogue staff). */
 export async function getProduct(slug: string, preview = false) {
-  const row = await (await getDb()).query.products.findFirst({
-    where: and(eq(products.slug, slug), preview ? undefined : eq(products.status, "published")),
-    with: { ...withAll, category: true, variants: { orderBy: [asc(variants.sort), asc(variants.price)] } },
-  });
+  const [row] = await loadProducts(await getDb(), and(eq(products.slug, slug), preview ? undefined : eq(products.status, "published")), { variants: "sort" });
   return row && row.variants.length ? row : null;
 }
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 
 export async function getProductsForCompare(ids: number[]) {
   if (!ids.length) return [];
-  const rows = await (await getDb()).query.products.findMany({ where: and(inArray(products.id, ids), eq(products.status, "published")), with: { ...withAll, category: true } });
+  const rows = await loadProducts(await getDb(), and(inArray(products.id, ids), eq(products.status, "published")));
   return ids.flatMap((id) => rows.find((r) => r.id === id) ?? []);
 }
 
@@ -180,7 +168,7 @@ export async function getBanners() {
   const db = await getDb();
   const rows = await db.select().from(banners).where(eq(banners.active, true)).orderBy(asc(banners.sort), asc(banners.id));
   const ids = rows.flatMap((b) => b.productId ?? []);
-  const linked = ids.length ? await db.query.products.findMany({ where: and(inArray(products.id, ids), eq(products.status, "published")), with: withAll }) : [];
+  const linked = ids.length ? await loadProducts(db, and(inArray(products.id, ids), eq(products.status, "published"))) : [];
   return rows.map((b) => {
     const p = linked.find((l) => l.id === b.productId);
     return {
@@ -198,10 +186,7 @@ export type HomeBanner = Awaited<ReturnType<typeof getBanners>>[number];
 /** Current price and stock for the variants in a browser-side cart. */
 export async function resolveCart(ids: number[]) {
   if (!ids.length) return [];
-  const rows = await (await getDb()).query.variants.findMany({
-    where: inArray(variants.id, ids),
-    with: { product: { with: { brand: true, media: { where: eq(productMedia.kind, "image"), orderBy: [asc(productMedia.sort), asc(productMedia.id)] } } } },
-  });
+  const rows = await loadVariants(await getDb(), ids);
   return rows.filter((v) => v.product.status === "published").map((v) => ({
     variantId: v.id, slug: v.product.slug, name: v.product.name, brand: v.product.brand.name, color: v.colorName, colorHex: v.colorHex,
     ram: v.ramGb, storage: v.storageGb, price: v.price, mrp: v.mrp, stock: v.stock, image: imageFor(v.product.media, v.colorName),

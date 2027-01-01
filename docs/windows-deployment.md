@@ -1,9 +1,9 @@
-# Deploy on Windows Server with MySQL
+# Deploy on Windows Server with SQL Server
 
-Visitors reach IIS, IIS passes requests to the Node.js site on the same server, and the site uses MySQL. Nothing depends on a cloud service.
+Visitors reach IIS, IIS passes requests to the Node.js site on the same server, and the site uses Microsoft SQL Server. Nothing depends on a cloud service.
 
 ```
-Browser ── 443 ── IIS ── 127.0.0.1:3000 ── Node.js site ── 3306 ── MySQL 8
+Browser ── 443 ── IIS ── 127.0.0.1:3000 ── Node.js site ── 1433 ── SQL Server
 ```
 
 ## What you need
@@ -12,11 +12,11 @@ Browser ── 443 ── IIS ── 127.0.0.1:3000 ── Node.js site ── 3
 |---|---|
 | Windows Server 2019 or newer | With administrator access |
 | [Node.js](https://nodejs.org) LTS, 64-bit | Install for all users |
-| [MySQL 8](https://dev.mysql.com/downloads/mysql/) Community Server | 8.0.16 or newer, 8.4 LTS recommended |
+| Microsoft SQL Server | 2017 or newer. The free [Express edition](https://www.microsoft.com/sql-server/sql-server-downloads) works. |
 | IIS [URL Rewrite](https://www.iis.net/downloads/microsoft/url-rewrite) and [Application Request Routing](https://www.iis.net/downloads/microsoft/application-request-routing) | `setup-iis.ps1` needs both |
 | A domain name | Its DNS record must point to the server |
 
-**Check your connection string first.** If it contains `Initial Catalog`, `Integrated Security`, `TrustServerCertificate`, `SQLEXPRESS` or port 1433, it is for Microsoft SQL Server and won't work. The installer checks this too.
+These steps need administrator rights on the server. Shared hosting plans usually don't give them. There, ask the host whether the plan can run a Node.js site, and use its control panel for the domain, HTTPS and startup.
 
 Run the commands below in **Windows PowerShell as administrator**, from the application folder, for example `C:\Sites\mobile-shop`.
 
@@ -32,7 +32,9 @@ Set-Location C:\Sites\mobile-shop
 
 ## 2. Create the database
 
-Skip this if you were given a database. Otherwise, run the statements in [`create-database.sql`](../deploy/windows/create-database.sql) as a MySQL administrator, with your own password.
+Skip this if you were given a database and login. Otherwise run [`create-database.sql`](../deploy/windows/create-database.sql) in SQL Server Management Studio, with your own password.
+
+The login must be able to create tables. The shop puts all of its tables in a schema named `shop`, so other tables in the same database are not touched.
 
 ## 3. Set the configuration
 
@@ -42,18 +44,17 @@ Copy-Item .env.example .env.local; notepad .env.local
 
 | Setting | Value |
 |---|---|
-| `DATABASE_URL` | `mysql://shop:PASSWORD@127.0.0.1:3306/mobile_shop`, or `Server=127.0.0.1;Port=3306;Database=mobile_shop;Uid=shop;Pwd=PASSWORD;` |
+| `DATABASE_URL` | `'Server=127.0.0.1,1433;Database=mobile_shop;User Id=shop;Password=PASSWORD;'` |
 | `SITE_URL` | `https://shop.example.com` |
 | `ADMIN_EMAIL` | Your sign-in email |
 | `ADMIN_PASSWORD` | At least 10 characters, or leave it empty to have one generated in this file |
-| `MYSQL_BIN` | For example `C:\Program Files\MySQL\MySQL Server 8.4\bin` |
 | `UPLOAD_DIR` | Where pictures are kept, for example `D:\ShopData\uploads` |
 
-In the `mysql://` form, write special password characters as codes: `@` is `%40`, `:` is `%3A`, `/` is `%2F`, `#` is `%23`, `%` is `%25`. If a value contains `#` or `$`, put it in single quotes and write `$` as `\$`.
+Keep the single quotes around the connection string, and write `$` as `\$`. If the password contains `;`, put double quotes around the password.
 
 Git ignores `.env.local`. Don't email it or copy it into the repository.
 
-**MySQL on another computer:** set `DATABASE_SSL_CA` to a copy of that server's `ca.pem`. The site refuses to send the password over an unencrypted network connection.
+**SQL Server on another computer:** the connection is encrypted and the server's certificate is checked. Many servers use a certificate they made themselves, which can't be checked. Either set `DATABASE_SSL_CA` to its certificate file, or add `TrustServerCertificate=True;` to the connection string. The second choice still encrypts, but doesn't prove that the server is the right one, so use it only on a network you trust.
 
 ## 4. Install
 
@@ -88,16 +89,16 @@ This registers the scheduled task **MobileShop**. It starts with Windows, before
 | Check the site and database | `Invoke-RestMethod http://127.0.0.1:3000/api/health` |
 | Logs | `logs\app-<date>.log` |
 
-Make sure the MySQL service starts automatically too:
+If SQL Server runs on this server, make sure it starts automatically too:
 
 ```powershell
-Get-Service MySQL* | Set-Service -StartupType Automatic
+Get-Service 'MSSQLSERVER','MSSQL$*' -ErrorAction SilentlyContinue | Set-Service -StartupType Automatic
 ```
 
 ## 6. Connect IIS and the domain
 
 1. At your domain provider, point an `A` record for the domain to the server's public IP address.
-2. Allow incoming TCP ports 80 and 443 in Windows Firewall and at your hosting provider. Keep 3000 and 3306 closed.
+2. Allow incoming TCP ports 80 and 443 in Windows Firewall and at your hosting provider. Keep 3000 and 1433 closed.
 3. Run:
 
    ```powershell
@@ -144,9 +145,15 @@ Every day at 2:00, keeping 30 days:
 
 Use a folder only for these backups, because the daily option restricts who can open it. Backups contain customer details. Copy them to another computer regularly, and keep a separate safe copy of `.env.local`.
 
+`database.json` holds all shop tables. It is made through the normal login, so it also works where the host doesn't allow SQL Server's own backup command. On your own server you can also make a full SQL Server backup, which includes other programs' tables:
+
+```sql
+BACKUP DATABASE mobile_shop TO DISK = 'D:\Backups\mobile_shop.bak' WITH INIT, CHECKSUM;
+```
+
 ### Restore
 
-This replaces all current data. Stop the site first and start it again afterwards.
+This replaces all current shop data. Other tables in the database are not touched. Stop the site first and start it again afterwards.
 
 ```powershell
 .\deploy\windows\restore.ps1 -From D:\Backups\shop\2027-01-01_020000
@@ -176,16 +183,23 @@ npm run db:check
 
 For an empty database, also run `npm run db:migrate` and `npm run db:seed -- --no-demo`. Then stop and start the **MobileShop** task. You don't need to rebuild.
 
+## Smoother reading while orders are saved
+
+With `READ_COMMITTED_SNAPSHOT` on, customers never wait for someone else's order to be saved. The installer turns it on when the shop has the database to itself. In a shared database it leaves the setting alone. To turn it on yourself, when nobody is using the database:
+
+```sql
+ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON;
+```
+
 ## Problems
 
 | What you see | What to do |
 |---|---|
-| "Nothing accepted the connection" | Start the MySQL service, and check the server and port |
-| "MySQL refused the user name or password" | Check both, including the special character codes in step 3 |
-| "no access to the database" | The name is wrong or the user lacks rights. See `create-database.sql`. |
-| "Microsoft SQL Server connection string" | Ask for a MySQL 8 database |
+| "Nothing accepted the connection" | Start SQL Server. In SQL Server Configuration Manager, turn on TCP/IP for the instance and check its port. |
+| "SQL Server refused the sign-in" | Check the user name, password and database name. The login needs a user in that database, as in `create-database.sql`. On your own server, also turn on *SQL Server and Windows Authentication mode*. |
+| "certificate could not be verified" | See *SQL Server on another computer* in step 3 |
 | IIS shows 502 | The site isn't running. Start the task and read the newest log. |
 | IIS shows 500.50 or 500.52 | Run `setup-iis.ps1` again, which allows the forwarded headers |
 | IIS shows 404.13 | The upload is over the 32 MB limit in `C:\inetpub\mobile-shop\web.config` |
 | "Cross-site requests are not allowed" | Open the shop by its domain through IIS, and check that its `web.config` is unchanged |
-| "We'll be right back" page | The database is offline. The log says why. The shop recovers by itself when MySQL returns. |
+| "We'll be right back" page | The database is offline. The log says why. The shop recovers by itself when SQL Server returns. |

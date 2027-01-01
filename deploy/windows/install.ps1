@@ -12,7 +12,7 @@ $null = Get-Node
 $envFile = Join-Path $AppRoot '.env.local'
 if (-not (Test-Path $envFile)) { Copy-Item (Join-Path $AppRoot '.env.example') $envFile }
 if (-not (Get-Setting 'DATABASE_URL') -and -not $env:DATABASE_URL) {
-    Write-Host "Add the MySQL connection string as DATABASE_URL in $envFile, then run this script again."
+    Write-Host "Add the SQL Server connection string as DATABASE_URL in $envFile, then run this script again."
     exit 1
 }
 

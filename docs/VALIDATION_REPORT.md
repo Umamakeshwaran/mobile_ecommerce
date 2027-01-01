@@ -6,40 +6,44 @@ Date: 1 January 2027
 
 | Check | Result |
 |---|---|
-| Playwright on MySQL 8.4.11 | 140 passed, 0 failed, 0 skipped (2.6 minutes) |
+| Playwright on SQL Server 2025 Express (17.0.1000.7) | 142 passed, 0 failed, 0 skipped (2.7 minutes) |
 | TypeScript | No errors |
 | ESLint | No errors or warnings |
 | Production build | Succeeds |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 
-The tests ran against the production build on Windows 10, in Chromium, at 1440 × 900 and as an emulated Pixel 7. MySQL ran on the same computer.
+The tests ran against the production build on Windows 10, in Chromium, at 1440 × 900 and as an emulated Pixel 7. SQL Server ran on the same computer.
 
-## MySQL and Windows checks
+## SQL Server and Windows checks
 
 | Check | Result |
 |---|---|
-| Migration on an empty database | 14 tables created. Running it again changes nothing. |
+| Migration on an empty database | 14 tables created in the `shop` schema. Running it again changes nothing. |
 | Import of the earlier version's data | 12 tables, 620 rows. All 5,971 values match the original. |
-| Import into a database that has data | Refused, nothing changed |
+| Import into a shop that has data | Refused, nothing changed |
 | Backup, then restore into another database | All 5,971 values match |
-| Connection errors | Wrong password, port, server and database, missing setting, SQL Server and PostgreSQL strings each give a specific message without the password |
-| Encrypted connection | Works with the server's CA file, and is refused with an unknown certificate |
-| `install.ps1` from a clean copy | Succeeds in Windows PowerShell 5.1, in a folder with a space in its name, using only the rights in `create-database.sql` |
-| `start.ps1` | Listens on this computer only. Restarted 5 seconds after the process was killed. |
-| `backup.ps1`, `restore.ps1` | Deleted orders and a deleted picture came back |
+| Database shared with another program | Its own `users` and `orders` tables stayed unchanged through migration and restore |
+| Damaged backup file | Refused, nothing changed |
+| 300 orders from 40 simultaneous customers, for limited stock, while pages were being read | 116 accepted, 184 refused as sold out. Stock matches exactly, with no errors. Tested with `READ_COMMITTED_SNAPSHOT` off, the harder case. |
+| Connection errors | Wrong sign-in, port, server and instance, missing setting, unverified certificate, and MySQL and PostgreSQL strings each give a specific message without the password |
+| `install.ps1` from a clean copy | Succeeds in Windows PowerShell 5.1, in a folder with a space in its name, with the limited login from `create-database.sql` and a password containing `$`, `#` and `;` |
+| `start.ps1` | Listens on this computer only. Restarted about 5 seconds after the process was killed. |
+| `backup.ps1`, `restore.ps1` | Deleted orders, settings and a deleted picture came back |
 | Requests with the headers IIS sends | HTTPS sign-in sets a secure cookie, and other sites are blocked |
-| MySQL stopped while the shop runs | Visitors see a "We'll be right back" page. The shop recovers without a restart. |
+| Database connection cut while the shop runs, and while it starts | Visitors see a "We'll be right back" page. The shop recovers without a restart. |
 
 ## Not tested
 
+- **The production database.** Nobody has signed in to it from this project. Its public greeting reports version 17, the same major version as the one tested.
 - **Windows Server and IIS.** This computer runs Windows 10 without IIS. `setup-iis.ps1`, `register-startup.ps1`, `update.ps1` and the daily backup task passed a syntax check only. `web.config` was checked as valid XML, not in IIS.
 - **Start after a reboot**, a real domain, and a real HTTPS certificate.
-- **The production database.** Its connection string had not been supplied.
-- **MySQL 8.0.** Tests used 8.4. The documentation asks for 8.0.16 or newer.
+- **SQL Server 2017 to 2022.** The features used exist from 2017, but tests used 2025.
 - **S3 storage**, which is optional. Uploads were tested on local disk.
-- **Safari, Firefox, physical phones, load and page speed.**
+- **Safari, Firefox, physical phones, and page speed.**
 
 Step 8 of the [deployment guide](windows-deployment.md#8-check-the-live-shop) covers most of these on the real server.
+
+The database library, Drizzle ORM, supports SQL Server only in its 1.0 release candidate. Its version is fixed at `1.0.0-rc.6`, the one tested. Run the tests before changing it.
 
 ## Features and how they were checked
 
@@ -64,7 +68,7 @@ Step 8 of the [deployment guide](windows-deployment.md#8-check-the-live-shop) co
 | Brand settings: preview, save, use across shop and dashboard, reset | `branding` |
 | Light and dark themes, no sideways scrolling, WCAG A and AA automated rules | `quality` |
 | Keyboard use | `quality`, `viewer` |
-| Connection strings, health check, sign-in limit behind a proxy | `database` |
+| Connection strings, health check, sign-in limit behind a proxy, admin search | `database` |
 
 The accessibility checks use axe with reduced motion on. Automated rules find only some accessibility problems, so they don't prove full conformance.
 
@@ -81,7 +85,8 @@ The accessibility checks use axe with reduced motion on. Automated rules find on
 
 | Defect | Fix |
 |---|---|
-| MySQL 8 sign-in failed over a local connection | The password key exchange is allowed on the same computer only. Other servers need encryption. |
+| A wrong database name was reported as a wrong password | The message now names every possible cause |
+| Admin search by order number depended on upper and lower case | Search ignores case |
 | `start.ps1` could not start Node.js from `C:\Program Files` | Paths are passed in a way PowerShell 5.1 handles |
 | The page was blank while the database was offline | A plain "We'll be right back" page |
 | A visitor could avoid the sign-in limit by sending invented addresses | The address added by the server's own proxy is used |

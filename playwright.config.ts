@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { existsSync } from "node:fs";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-if (!process.env.TEST_DATABASE_URL) throw new Error("Set TEST_DATABASE_URL to an empty MySQL database whose name ends in _test.");
+if (!process.env.TEST_DATABASE_URL) throw new Error("Set TEST_DATABASE_URL to an empty SQL Server database whose name ends in _test.");
 
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
