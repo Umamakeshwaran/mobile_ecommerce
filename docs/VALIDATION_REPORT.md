@@ -6,22 +6,40 @@ Date: 1 January 2027
 
 | Check | Result |
 |---|---|
-| Playwright | 134 passed, 0 failed, 0 skipped (2.6 minutes) |
+| Playwright on MySQL 8.4.11 | 140 passed, 0 failed, 0 skipped (2.6 minutes) |
 | TypeScript | No errors |
 | ESLint | No errors or warnings |
 | Production build | Succeeds |
 | `npm audit --omit=dev` | 0 vulnerabilities |
 
-The tests ran against the production build, in Chromium on Windows, at 1440 × 900 and as an emulated Pixel 7.
+The tests ran against the production build on Windows 10, in Chromium, at 1440 × 900 and as an emulated Pixel 7. MySQL ran on the same computer.
+
+## MySQL and Windows checks
+
+| Check | Result |
+|---|---|
+| Migration on an empty database | 14 tables created. Running it again changes nothing. |
+| Import of the earlier version's data | 12 tables, 620 rows. All 5,971 values match the original. |
+| Import into a database that has data | Refused, nothing changed |
+| Backup, then restore into another database | All 5,971 values match |
+| Connection errors | Wrong password, port, server and database, missing setting, SQL Server and PostgreSQL strings each give a specific message without the password |
+| Encrypted connection | Works with the server's CA file, and is refused with an unknown certificate |
+| `install.ps1` from a clean copy | Succeeds in Windows PowerShell 5.1, in a folder with a space in its name, using only the rights in `create-database.sql` |
+| `start.ps1` | Listens on this computer only. Restarted 5 seconds after the process was killed. |
+| `backup.ps1`, `restore.ps1` | Deleted orders and a deleted picture came back |
+| Requests with the headers IIS sends | HTTPS sign-in sets a secure cookie, and other sites are blocked |
+| MySQL stopped while the shop runs | Visitors see a "We'll be right back" page. The shop recovers without a restart. |
 
 ## Not tested
 
-- **Hosted PostgreSQL.** Tests used PGlite, an embedded PostgreSQL. The app uses the `pg` driver when `DATABASE_URL` is set; that connection has not been tried.
-- **S3 or R2 storage.** Uploads were tested on local disk only.
-- **A live deployment**, Safari, Firefox and physical phones.
-- **Load and page-speed scores.** No Lighthouse or load test was run.
+- **Windows Server and IIS.** This computer runs Windows 10 without IIS. `setup-iis.ps1`, `register-startup.ps1`, `update.ps1` and the daily backup task passed a syntax check only. `web.config` was checked as valid XML, not in IIS.
+- **Start after a reboot**, a real domain, and a real HTTPS certificate.
+- **The production database.** Its connection string had not been supplied.
+- **MySQL 8.0.** Tests used 8.4. The documentation asks for 8.0.16 or newer.
+- **S3 storage**, which is optional. Uploads were tested on local disk.
+- **Safari, Firefox, physical phones, load and page speed.**
 
-Place one test order and upload one picture after the first deployment to cover the first two.
+Step 8 of the [deployment guide](windows-deployment.md#8-check-the-live-shop) covers most of these on the real server.
 
 ## Features and how they were checked
 
@@ -46,6 +64,7 @@ Place one test order and upload one picture after the first deployment to cover 
 | Brand settings: preview, save, use across shop and dashboard, reset | `branding` |
 | Light and dark themes, no sideways scrolling, WCAG A and AA automated rules | `quality` |
 | Keyboard use | `quality`, `viewer` |
+| Connection strings, health check, sign-in limit behind a proxy | `database` |
 
 The accessibility checks use axe with reduced motion on. Automated rules find only some accessibility problems, so they don't prove full conformance.
 
@@ -62,6 +81,11 @@ The accessibility checks use axe with reduced motion on. Automated rules find on
 
 | Defect | Fix |
 |---|---|
+| MySQL 8 sign-in failed over a local connection | The password key exchange is allowed on the same computer only. Other servers need encryption. |
+| `start.ps1` could not start Node.js from `C:\Program Files` | Paths are passed in a way PowerShell 5.1 handles |
+| The page was blank while the database was offline | A plain "We'll be right back" page |
+| A visitor could avoid the sign-in limit by sending invented addresses | The address added by the server's own proxy is used |
+| Scripts and the site read `$` in `.env.local` differently | Both now use the same reader |
 | A checkout error reloaded the form and erased what the customer had typed | The form stays open and the first wrong field gets focus |
 | Filter checkboxes changed only after the results had loaded | They now respond at once |
 | On phones, the zoom buttons overlapped the Photos / 360° / 3D switch | Zoom buttons are stacked vertically on small screens |
@@ -108,4 +132,4 @@ The accessibility checks use axe with reduced motion on. Automated rules find on
 
 ## Deployment
 
-Follow [Deploy in the README](../README.md#deploy).
+Follow the [Windows Server guide](windows-deployment.md).

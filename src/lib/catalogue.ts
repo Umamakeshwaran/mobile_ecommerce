@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, gt, gte, ilike, inArray, lte, max, min, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, like, inArray, lte, max, min, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import { banners, brands, categories, productMedia, products, variants } from "@/db/schema";
 
@@ -94,16 +94,16 @@ export async function listProducts(f: Filters) {
     })
     .from(variants).where(and(...option)).groupBy(variants.productId).as("offers");
 
-  const haystack = sql`concat_ws(' ', ${brands.name}, ${products.name}, ${products.tagline}, ${categories.name}, ${products.highlights}::text)`;
+  const haystack = sql`concat_ws(' ', ${brands.name}, ${products.name}, ${products.tagline}, ${categories.name}, cast(${products.highlights} as char)) collate utf8mb4_0900_ai_ci`;
   const where = and(
     eq(products.status, "published"),
     f.brand.length ? inArray(brands.slug, f.brand) : undefined,
     f.category.length ? inArray(categories.slug, f.category) : undefined,
-    ...f.q.split(/\s+/).filter(Boolean).map((term) => ilike(haystack, `%${escapeLike(term)}%`)),
+    ...f.q.split(/\s+/).filter(Boolean).map((term) => like(haystack, `%${escapeLike(term)}%`)),
   );
   const order: Record<Sort, SQL[]> = {
-    featured: [sql`${products.featured} desc`, sql`${products.createdAt} desc`],
-    newest: [sql`${products.createdAt} desc`],
+    featured: [sql`${products.featured} desc`, sql`${products.createdAt} desc`, sql`${products.id}`],
+    newest: [sql`${products.createdAt} desc`, sql`${products.id}`],
     "price-asc": [sql`${offers.low} asc`],
     "price-desc": [sql`${offers.low} desc`],
     discount: [sql`${offers.off} desc`],

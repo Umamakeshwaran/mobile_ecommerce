@@ -1,4 +1,4 @@
-// Loads .env.local then .env, without overriding variables that are already set.
-import { existsSync } from "node:fs";
+// Scripts read .env files exactly the way the site does, including quotes and \$.
+import { loadEnvConfig } from "@next/env";
 
-for (const file of [".env.local", ".env"]) if (existsSync(file)) process.loadEnvFile(file);
+loadEnvConfig(process.cwd(), false, { info: () => {}, error: console.error });

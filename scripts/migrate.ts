@@ -1,10 +1,7 @@
-import "./env";
-import { getHandle } from "../src/db";
+import { openDatabase, run } from "./database";
 
-async function main() {
-  const handle = await getHandle();
-  await handle.migrate();
-  await handle.close();
-  console.log("Migrations applied.");
-}
-main().catch((e) => { console.error(e); process.exit(1); });
+run(async () => {
+  const handle = await openDatabase();
+  try { await handle.migrate(); } finally { await handle.close(); }
+  console.log(`Tables are up to date on MySQL ${handle.serverVersion}.`);
+});

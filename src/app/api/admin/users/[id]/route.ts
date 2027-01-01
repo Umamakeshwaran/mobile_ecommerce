@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "@/db";
+import { getDb, matched } from "@/db";
 import { sessions, users } from "@/db/schema";
 import { adminRoute, ApiError, parseId } from "@/lib/api";
 import { ROLES } from "@/lib/constants";
@@ -15,8 +15,8 @@ export const PATCH = adminRoute<P>("users.manage", async (req, { id: raw }, me) 
   // Guarantees there is always at least one admin who can still sign in.
   if (id === me.id && (changes.active === false || (changes.role && changes.role !== "admin"))) throw new ApiError(409, "You can't remove your own admin access. Ask another admin to do it.");
   const db = await getDb();
-  const [row] = await db.update(users).set({ ...changes, ...(password ? { passwordHash: await hashPassword(password) } : {}), email: undefined }).where(eq(users.id, id)).returning({ id: users.id });
-  if (!row) throw new ApiError(404, "This person no longer has an account.");
+  const result = await db.update(users).set({ ...changes, ...(password ? { passwordHash: await hashPassword(password) } : {}),  }).where(eq(users.id, id));
+  if (!matched(result)) throw new ApiError(404, "This person no longer has an account.");
   if (password || changes.active === false) await db.delete(sessions).where(eq(sessions.userId, id));
 });
 

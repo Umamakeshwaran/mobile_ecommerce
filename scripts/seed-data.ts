@@ -24,10 +24,10 @@ const VIEW_ALT: Record<string, string> = {
 };
 
 export async function seedEssentials(db: Db, admin: { email: string; password: string }) {
-  await db.insert(t.settings).values([
+  await db.insert(t.settings).ignore().values([
     { key: "brand", value: DEFAULT_BRAND },
     { key: "store", value: DEFAULT_STORE },
-  ]).onConflictDoNothing();
+  ]);
   const email = admin.email.trim().toLowerCase();
   const [existing] = await db.select().from(t.users).where(eq(t.users.email, email));
   if (existing) return false;
@@ -40,8 +40,10 @@ export async function seedCatalogue(db: Db) {
   if (any) return false;
 
   await db.transaction(async (tx) => {
-    const brandRows = await tx.insert(t.brands).values(brands.map((b, sort) => ({ ...b, sort }))).returning();
-    const categoryRows = await tx.insert(t.categories).values(categories.map((c, sort) => ({ ...c, sort }))).returning();
+    await tx.insert(t.brands).values(brands.map((b, sort) => ({ ...b, sort })));
+    await tx.insert(t.categories).values(categories.map((c, sort) => ({ ...c, sort })));
+    const brandRows = await tx.select().from(t.brands);
+    const categoryRows = await tx.select().from(t.categories);
     const ids: Record<string, number> = {};
 
     for (const [index, p] of products.entries()) {
@@ -54,7 +56,7 @@ export async function seedCatalogue(db: Db) {
         deliveryInfo: "Dispatched within 24 hours of confirmation. Delivery in 2 to 5 working days.",
         status: "published", featured: p.featured, isDemo: true,
         createdAt: new Date(Date.now() - index * 86_400_000),
-      }).returning();
+      }).$returningId();
       ids[p.slug] = row.id;
 
       // Deterministic stock with a few low and sold-out options, so every state is visible in the demo.
@@ -131,7 +133,7 @@ export async function seedOrders(db: Db) {
         customerName: `Demo Customer ${i + 1}`, phone: `90000${String(10000 + i)}`, email: `customer${i + 1}@example.com`,
         fulfilment: pickup ? "pickup" : "delivery", address: pickup ? "" : `${i + 1} Sample Road`, city: pickup ? "" : city, state: pickup ? "" : st, pincode: pickup ? "" : pincode,
         paymentMethod: pickup ? "Pay in store" : "Cash on delivery", subtotal, deliveryFee, total: subtotal + deliveryFee, isDemo: true, createdAt, updatedAt: createdAt,
-      }).returning();
+      }).$returningId();
       await tx.insert(t.orderItems).values({
         orderId: order.id, variantId: variant.id, productName: product.name, brandName: product.brand.name, sku: variant.sku, quantity,
         variantLabel: `${variant.colorName}, ${variant.ramGb} GB + ${variant.storageGb} GB`, unitPrice: variant.price, unitMrp: variant.mrp,

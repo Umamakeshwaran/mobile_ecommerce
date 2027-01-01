@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "@/db";
+import { matched, transact } from "@/db";
 import { variants } from "@/db/schema";
 import { adminRoute, ApiError } from "@/lib/api";
 
@@ -13,10 +13,10 @@ const schema = z.object({
 /** Bulk price and stock edits from the inventory page. */
 export const PATCH = adminRoute("catalogue.manage", async (req) => {
   const { updates } = schema.parse(await req.json());
-  await (await getDb()).transaction(async (tx) => {
+  await transact(async (tx) => {
     for (const { id, ...values } of updates) {
-      const rows = await tx.update(variants).set(values).where(eq(variants.id, id)).returning({ id: variants.id });
-      if (!rows.length) throw new ApiError(409, "An option was deleted in the meantime. Reload the page and try again.");
+      const result = await tx.update(variants).set(values).where(eq(variants.id, id));
+      if (!matched(result)) throw new ApiError(409, "An option was deleted in the meantime. Reload the page and try again.");
     }
   });
 });

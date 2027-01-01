@@ -16,8 +16,8 @@ export const getBrand = cache(() => read<Brand>("brand", DEFAULT_BRAND));
 export const getStore = cache(() => read<StoreSettings>("store", DEFAULT_STORE));
 
 export async function saveSetting(key: "brand" | "store", value: Record<string, unknown>) {
-  const row = { key, value, updatedAt: new Date() };
-  await (await getDb()).insert(settings).values(row).onConflictDoUpdate({ target: settings.key, set: row });
+  const change = { value, updatedAt: new Date() };
+  await (await getDb()).insert(settings).values({ key, ...change }).onDuplicateKeyUpdate({ set: change });
 }
 
 export const siteUrl = () => (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");

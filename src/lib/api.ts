@@ -1,8 +1,9 @@
 import "server-only";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
-import { getDb } from "@/db";
+import { transact } from "@/db";
+import { connectionProblem, mysqlError } from "@/db/config";
 import { rateLimits } from "@/db/schema";
 import { getUser, type SessionUser } from "./auth";
 import { can, type Permission } from "./constants";
@@ -16,12 +17,6 @@ export class ApiError extends Error {
 type Params = Record<string, string | string[]>;
 type Ctx<P> = { params: Promise<P> };
 
-/** Postgres error code, looking through Drizzle's wrapper. */
-function pgCode(error: unknown): string | undefined {
-  const e = error as { code?: string; cause?: { code?: string } };
-  return e?.cause?.code ?? e?.code;
-}
-
 function toResponse(error: unknown) {
   if (error instanceof ApiError) return NextResponse.json({ error: error.message, fields: error.fields }, { status: error.status });
   if (error instanceof ZodError) {
@@ -30,10 +25,17 @@ function toResponse(error: unknown) {
     return NextResponse.json({ error: error.issues[0]?.message ?? "Check the form and try again.", fields }, { status: 400 });
   }
   if (error instanceof SyntaxError) return NextResponse.json({ error: "The request was not valid JSON." }, { status: 400 });
-  const code = pgCode(error);
-  if (code === "23505") return NextResponse.json({ error: "That name, SKU or option already exists. Use a different one." }, { status: 409 });
-  if (code === "23503" || code === "23001") return NextResponse.json({ error: "Other records still use this item, so it can't be changed or deleted yet." }, { status: 409 });
-  console.error(error);
+  const { code, sqlMessage } = mysqlError(error);
+  if (code === "ER_DUP_ENTRY") return NextResponse.json({ error: "That name, SKU or option already exists. Use a different one." }, { status: 409 });
+  if (code === "ER_ROW_IS_REFERENCED_2" || code === "ER_NO_REFERENCED_ROW_2") return NextResponse.json({ error: "Other records still use this item, so it can't be changed or deleted yet." }, { status: 409 });
+  if (code === "ER_DATA_TOO_LONG") return NextResponse.json({ error: "One of the values is too long. Shorten it and try again." }, { status: 400 });
+  const offline = connectionProblem(error);
+  if (offline) {
+    console.error(`Database: ${offline}`);
+    return NextResponse.json({ error: "The shop's database isn't available right now. Try again in a moment." }, { status: 503 });
+  }
+  // Only the driver's own text for database errors: Drizzle's wrapper repeats customer details.
+  console.error(code && sqlMessage ? `Database: ${code} ${sqlMessage}` : error);
   return NextResponse.json({ error: "Something went wrong on our side. Try again in a moment." }, { status: 500 });
 }
 
@@ -70,22 +72,23 @@ export function adminRoute<P extends Params = Params>(
   });
 }
 
-export const clientIp = (req: NextRequest) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+/** The visitor's address as written by our own proxy. Entries further left can be invented by the visitor. */
+export function clientIp(req: NextRequest) {
+  const chain = (req.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const own = chain[Math.max(0, chain.length - Number(process.env.TRUSTED_PROXIES || 1))] ?? "local";
+  // IIS adds the port: 203.0.113.5:51234 or [2001:db8::1]:51234
+  return own.replace(/^\[(.+)\](:\d+)?$/, "$1").replace(/^(\d+\.\d+\.\d+\.\d+):\d+$/, "$1").slice(0, 45);
+}
 
-/** Fixed-window limiter in Postgres, so it holds across serverless instances. */
+/** Fixed-window limiter in MySQL, so it survives restarts. */
 export async function rateLimit(key: string, max: number, seconds: number) {
-  const db = await getDb();
-  const [row] = await db
-    .insert(rateLimits)
-    .values({ key, count: 1, resetAt: sql`now() + make_interval(secs => ${seconds})` })
-    .onConflictDoUpdate({
-      target: rateLimits.key,
-      set: {
-        count: sql`case when ${rateLimits.resetAt} < now() then 1 else ${rateLimits.count} + 1 end`,
-        resetAt: sql`case when ${rateLimits.resetAt} < now() then excluded.reset_at else ${rateLimits.resetAt} end`,
-      },
-    })
-    .returning({ count: rateLimits.count });
+  const later = sql`utc_timestamp(3) + interval ${seconds} second`;
+  const [row] = await transact(async (tx) => {
+    // MySQL assigns left to right, so "count" must be set while reset_at still holds the old value.
+    await tx.execute(sql`insert into ${rateLimits} (\`key\`, \`count\`, \`reset_at\`) values (${key}, 1, ${later})
+      on duplicate key update \`count\` = if(\`reset_at\` < utc_timestamp(3), 1, \`count\` + 1), \`reset_at\` = if(\`reset_at\` < utc_timestamp(3), ${later}, \`reset_at\`)`);
+    return tx.select({ count: rateLimits.count }).from(rateLimits).where(eq(rateLimits.key, key));
+  });
   if (row.count > max) throw new ApiError(429, "Too many attempts. Wait a few minutes and try again.");
 }
 

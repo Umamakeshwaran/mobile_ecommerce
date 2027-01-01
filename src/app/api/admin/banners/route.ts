@@ -4,6 +4,7 @@ import { adminRoute } from "@/lib/api";
 import { bannersSchema } from "@/lib/banners-input";
 
 export const POST = adminRoute("banners.manage", async (req) => {
-  const [row] = await (await getDb()).insert(banners).values(bannersSchema.parse(await req.json())).returning();
-  return row;
+  const values = bannersSchema.parse(await req.json());
+  const [row] = await (await getDb()).insert(banners).values(values).$returningId();
+  return { ...values, id: row.id };
 });

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "@/db";
+import { getDb, matched } from "@/db";
 import { orders } from "@/db/schema";
 import { adminRoute, ApiError, parseId } from "@/lib/api";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/constants";
@@ -13,7 +13,7 @@ export const PATCH = adminRoute<{ id: string }>("orders.manage", async (req, { i
   const { status, paymentStatus, note } = schema.parse(await req.json());
   if (status) await changeStatus(id, status, note, user.name);
   if (paymentStatus) {
-    const rows = await (await getDb()).update(orders).set({ paymentStatus, updatedAt: new Date() }).where(eq(orders.id, id)).returning({ id: orders.id });
-    if (!rows.length) throw new ApiError(404, "Order not found.");
+    const result = await (await getDb()).update(orders).set({ paymentStatus, updatedAt: new Date() }).where(eq(orders.id, id));
+    if (!matched(result)) throw new ApiError(404, "Order not found.");
   }
 });

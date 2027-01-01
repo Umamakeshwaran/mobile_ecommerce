@@ -4,11 +4,15 @@ A smartphone shop with an admin dashboard. Customers browse, rotate phones in 36
 
 ![Homepage](docs/screenshots/home-desktop.webp)
 
-**Stack:** Next.js 16 (App Router and API routes), React 19, TypeScript, Tailwind CSS 4, PostgreSQL with Drizzle ORM, Three.js, and S3-compatible storage. Test results and screenshots are in the [validation report](docs/VALIDATION_REPORT.md).
+**Stack:** Next.js 16 (App Router and API routes), React 19, TypeScript, Tailwind CSS 4, MySQL 8 with Drizzle ORM, and Three.js. It runs on Windows Server behind IIS and needs no cloud services. Test results and screenshots are in the [validation report](docs/VALIDATION_REPORT.md).
 
 ## Run it locally
 
-You need Node.js 20.9 or newer. You don't need to install a database.
+You need Node.js 20.9 or newer and MySQL 8.0.16 or newer. MariaDB and Microsoft SQL Server don't work.
+
+1. Create a database and user. [`create-database.sql`](deploy/windows/create-database.sql) is an example.
+2. Copy `.env.example` to `.env.local` and set `DATABASE_URL`.
+3. Run:
 
 ```bash
 npm install
@@ -21,7 +25,7 @@ npm run dev
 
 `npm run setup` creates the tables, adds the demo shop, and writes a generated admin email and password to `.env.local`.
 
-With `DATABASE_URL` empty, the app uses an embedded PostgreSQL (PGlite) stored in `.data/pg`. Only one process can open it, so stop `npm run dev` before you run any `db:` command.
+To check only the connection, run `npm run db:check`.
 
 ## Before you go live
 
@@ -34,45 +38,19 @@ The demo brands (Novara, Kestrel, Lumio, Orbit) are fictional. Their pictures we
 
 ## Deploy
 
-### Vercel, Neon and Cloudflare R2
+Follow the [Windows Server guide](docs/windows-deployment.md). It covers installation, IIS, HTTPS, start after reboot, updates, and backups.
 
-All three have free tiers. Check their current limits and whether the plan allows commercial use.
+To change the database later, edit `DATABASE_URL` in `.env.local` and restart the site. No code changes or rebuild are needed.
 
-1. Create a PostgreSQL database on [Neon](https://neon.tech) and copy the connection string.
-2. Create an R2 bucket, turn on public access, and create an API token that can read and write objects.
-3. Put the production values in `.env.local` on your computer, then create the tables and the first admin:
+## Move data from the earlier version
 
-   ```bash
-   npm run db:migrate
-   npm run db:seed
-   ```
-
-   `db:seed` also adds the demo catalogue. To create only the admin, run `npm run db:seed -- --no-demo`.
-4. Import this repository in Vercel, add the variables below, and deploy.
-
-| Variable | Value |
-|---|---|
-| `DATABASE_URL` | Neon connection string |
-| `SITE_URL` | Your public address, such as `https://shop.example.com` |
-| `STORAGE_DRIVER` | `s3` |
-| `S3_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
-| `S3_REGION` | `auto` |
-| `S3_BUCKET` | Bucket name |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | R2 token |
-| `S3_PUBLIC_URL` | Public bucket address. It must be set before the build. |
-
-Vercel limits a request body to about 4.5 MB, so larger pictures and 3D models can't be uploaded there. Files are sent one at a time, so a long 360° sequence is fine.
-
-### Any server with Node.js
+The first version stored its data in an embedded PostgreSQL database in `.data/pg`. Stop that version, then copy its data into an empty MySQL database:
 
 ```bash
-npm ci
-npm run db:migrate
-npm run build
-npm start
+npm run db:import -- .data/pg
 ```
 
-Use `STORAGE_DRIVER=local` with `UPLOAD_DIR` on a persistent disk, and put HTTPS in front.
+Every table is copied with its original ids, and passwords keep working. If any row fails, nothing is saved. The old folder is not changed. Copy `.data/uploads` too if it exists.
 
 ## Product media
 
@@ -100,19 +78,24 @@ To let the colour switcher recolour a 3D model, name its back material `body-bac
 |---|---|
 | `npm run dev`, `build`, `start` | Develop, build, serve |
 | `npm run lint`, `npm run typecheck` | Static checks |
-| `npm run test:e2e` | Build, then run the Playwright tests on a separate temporary database |
+| `npm run test:e2e` | Build, then run the Playwright tests on `TEST_DATABASE_URL`, which they erase |
+| `npm run db:check` | Test the connection without changing anything |
 | `npm run db:generate` | Create a migration after editing `src/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations |
 | `npm run db:seed` | Create the admin and demo catalogue |
 | `npm run db:seed:orders` | Add demo orders and inquiries |
 | `npm run db:clear-demo` | Remove demo records |
+| `npm run db:import -- <folder>` | Copy data from the earlier version |
+| `npm run db:backup -- <file>` | Save the database in a file |
+| `npm run db:restore -- <file> --yes` | Replace the database with a saved file |
 
 Before the first test run, install the browser with `npx playwright install chromium`.
 
 ## Where things are
 
 ```
-drizzle/              SQL migrations
+deploy/windows/       PowerShell scripts, IIS configuration, example SQL
+drizzle/              MySQL schema and migrations
 scripts/              Setup, seed and demo media
 src/app/(shop)/       Customer pages
 src/app/admin/        Dashboard

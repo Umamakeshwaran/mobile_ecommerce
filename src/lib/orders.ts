@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes, randomInt } from "node:crypto";
 import { and, asc, eq, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "@/db";
+import { getDb, matched, transact } from "@/db";
 import { orderEvents, orderItems, orders, productMedia, products, variants } from "@/db/schema";
 import { ApiError } from "./api";
 import { imageFor } from "./catalogue";
@@ -17,7 +17,7 @@ export const reference = (prefix: string) => `${prefix}-${Array.from({ length: 7
 export const phoneField = z.string().trim().max(20)
   .refine((v) => /^\+?[\d ()-]+$/.test(v) && v.replace(/\D/g, "").length >= 10 && v.replace(/\D/g, "").length <= 15, "Enter a phone number with at least 10 digits");
 export const nameField = z.string().trim().min(2, "Enter your full name").max(80);
-export const emailField = z.union([z.literal(""), z.email("Enter a valid email address, or leave it empty")]);
+export const emailField = z.union([z.literal(""), z.email("Enter a valid email address, or leave it empty").max(200)]);
 
 export const orderSchema = z.object({
   items: z.array(z.object({ variantId: z.number().int().positive(), quantity: z.number().int().min(1).max(MAX_QTY) })).min(1, "Your cart is empty").max(20),
@@ -60,7 +60,7 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
   const ids = [...quantities.keys()].sort((a, b) => a - b);
 
   try {
-    return await db.transaction(async (tx) => {
+    return await transact(async (tx) => {
       const rows = await tx.query.variants.findMany({
         where: inArray(variants.id, ids),
         with: { product: { with: { brand: true, media: { where: eq(productMedia.kind, "image"), orderBy: [asc(productMedia.sort), asc(productMedia.id)] } } } },
@@ -71,9 +71,10 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
         const row = rows.find((r) => r.id === id);
         if (!row || row.product.status !== "published") throw new ApiError(409, "A phone in your cart is no longer sold. Remove it and try again.");
         // The stock check and the decrement are one statement, so the last unit cannot be sold twice.
-        const [taken] = await tx.update(variants).set({ stock: sql`${variants.stock} - ${quantity}` })
-          .where(and(eq(variants.id, id), gte(variants.stock, quantity))).returning({ price: variants.price, mrp: variants.mrp });
-        if (!taken) throw new ApiError(409, `${row.product.brand.name} ${row.product.name} (${row.colorName}, ${storage(row.storageGb)}) doesn't have ${quantity} in stock any more. Update your cart and try again.`);
+        const result = await tx.update(variants).set({ stock: sql`${variants.stock} - ${quantity}` }).where(and(eq(variants.id, id), gte(variants.stock, quantity)));
+        if (!matched(result)) throw new ApiError(409, `${row.product.brand.name} ${row.product.name} (${row.colorName}, ${storage(row.storageGb)}) doesn't have ${quantity} in stock any more. Update your cart and try again.`);
+        // The update holds the row lock, so this is the price at the moment of sale.
+        const [taken] = await tx.select({ price: variants.price, mrp: variants.mrp }).from(variants).where(eq(variants.id, id));
         lines.push({
           variantId: id, quantity, unitPrice: taken.price, unitMrp: taken.mrp, sku: row.sku,
           productName: row.product.name, brandName: row.product.brand.name,
@@ -86,15 +87,16 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
       if (total !== input.expectedTotal) throw new ApiError(409, `Prices have changed since you opened this page. The new total is ${money(total)}. Review it and place the order again.`);
 
       const delivery = input.fulfilment === "delivery";
+      const keys = { reference: reference("ORD"), accessToken: randomBytes(24).toString("base64url") };
       const [order] = await tx.insert(orders).values({
-        reference: reference("ORD"), accessToken: randomBytes(24).toString("base64url"), idempotencyKey: input.idempotencyKey,
+        ...keys, idempotencyKey: input.idempotencyKey,
         customerName: input.name, phone: input.phone, email: input.email, fulfilment: input.fulfilment,
         address: delivery ? input.address : "", city: delivery ? input.city : "", state: delivery ? input.state : "", pincode: delivery ? input.pincode : "",
         paymentMethod: method.label, notes: input.notes, subtotal, deliveryFee, total,
-      }).returning({ id: orders.id, reference: orders.reference, accessToken: orders.accessToken });
+      }).$returningId();
       await tx.insert(orderItems).values(lines.map((l) => ({ ...l, orderId: order.id })));
       await tx.insert(orderEvents).values({ orderId: order.id, status: "pending", note: "Order placed" });
-      return { reference: order.reference, accessToken: order.accessToken };
+      return keys;
     });
   } catch (error) {
     // Two identical submits raced: the second one finds the order the first one created.
@@ -105,8 +107,7 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
 }
 
 export async function changeStatus(id: number, next: OrderStatus, note: string, actor: string) {
-  const db = await getDb();
-  await db.transaction(async (tx) => {
+  await transact(async (tx) => {
     const [order] = await tx.select({ status: orders.status }).from(orders).where(eq(orders.id, id)).for("update");
     if (!order) throw new ApiError(404, "Order not found.");
     if (!NEXT_STATUS[order.status].includes(next)) throw new ApiError(409, `An order that is ${order.status} can't be moved to ${next}. Refresh to see its latest status.`);

@@ -4,6 +4,7 @@ import { adminRoute } from "@/lib/api";
 import { brandsSchema } from "@/lib/brands-input";
 
 export const POST = adminRoute("catalogue.manage", async (req) => {
-  const [row] = await (await getDb()).insert(brands).values(brandsSchema.parse(await req.json())).returning();
-  return row;
+  const values = brandsSchema.parse(await req.json());
+  const [row] = await (await getDb()).insert(brands).values(values).$returningId();
+  return { ...values, id: row.id };
 });
